@@ -230,6 +230,8 @@ describe('dsh-next-prompt — Config, Context Slicer, Prompt Builder & Predictor
     assert.ok(code.length < 35_000, `client bundle should stay lean (<35KB), got ${code.length} bytes`)
     assert.equal(code.includes('.setField'), false, 'must use real DSH ConfigForm.mutate(), not setField()')
     assert.equal(code.includes('.mutate('), true, 'client bundle must persist config via ConfigForm.mutate()')
+    assert.equal(code.includes('grid-area: 1 / 1'), true, 'client bundle must use grid overlay for full multi-line ghost text')
+    assert.equal(code.includes('compositionstart'), true, 'client bundle must dismiss ghost text on IME compositionstart')
 
     const mod: { exports: { inject?: string[]; apply?: (ctx: unknown, cfg?: unknown) => void } } = { exports: {} }
     const fakeReact = {

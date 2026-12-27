@@ -1,17 +1,21 @@
 export const NEXT_PROMPT_STYLES = `
 [data-input-scroll] > :has(> [data-composer-placeholder] [data-dsh-next-prompt="ready"]) {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
 }
+[data-input-scroll] > :has(> [data-composer-placeholder] [data-dsh-next-prompt="ready"]) > [data-composer-input],
 [data-input-scroll] > :has(> [data-composer-placeholder] [data-dsh-next-prompt="ready"]) > [contenteditable],
 [data-input-scroll] > :has(> [data-composer-placeholder] [data-dsh-next-prompt="ready"]) > [data-composer-placeholder] {
   grid-area: 1 / 1;
+  min-width: 0;
 }
 [data-input-scroll] [data-composer-placeholder]:has([data-dsh-next-prompt="ready"]) {
   position: static;
   inset: auto;
   display: block;
   box-sizing: border-box;
-  padding: 4px 8px 8px 14px;
+  min-height: 36px;
+  padding: 4px 8px 0 14px;
   white-space: pre-wrap;
   word-break: break-word;
   overflow-wrap: anywhere;
@@ -21,7 +25,10 @@ export const NEXT_PROMPT_STYLES = `
   line-clamp: unset;
   font-size: inherit;
   line-height: inherit;
+  pointer-events: none;
+  user-select: none;
 }
+[data-input-scroll] > :has(> [data-composer-input][data-composer-composing]) > [data-composer-placeholder],
 [data-input-scroll] > :has(> [contenteditable][data-composer-composing]) > [data-composer-placeholder] {
   position: absolute;
   visibility: hidden;
