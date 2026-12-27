@@ -47,7 +47,7 @@ Restart DeepSeek Harness, then open **Plugins → Prompt Tab** to optionally cho
 ## Local Development
 
 ```bash
-git clone https://github.com/lianmengmu697-source/dsh-prompt-tab.git
+git clone https://github.com/jhlbzl/dsh-prompt-tab.git
 cd dsh-prompt-tab
 npm install
 npm run verify   # typecheck + unit tests + build lib/index.js and lib/client.js

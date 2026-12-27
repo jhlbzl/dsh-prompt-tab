@@ -46,7 +46,7 @@ dsh plugin --profile desktop add @jamesdasd/dsh-prompt-tab
 ## 本地开发与构建
 
 ```bash
-git clone https://github.com/lianmengmu697-source/dsh-prompt-tab.git
+git clone https://github.com/jhlbzl/dsh-prompt-tab.git
 cd dsh-prompt-tab
 npm install
 npm run verify   # TypeScript 类型检查 + 单元测试 + 构建 lib/index.js 与 lib/client.js
