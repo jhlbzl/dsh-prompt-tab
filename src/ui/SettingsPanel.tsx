@@ -1,19 +1,38 @@
-import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
 import {
   CONTEXT_CHAR_LIMITS,
   DEFAULT_CONFIG,
   resolveConfig,
+  sameConfig,
   type NextPromptConfig,
   type PromptStyle,
   type TriggerMode,
 } from '../config.ts'
 import type { PredictionStore } from '../client-store.ts'
 
+export interface ConfigFormSnapshotLike {
+  readonly status: 'loading' | 'ready' | 'unavailable'
+  readonly value: Record<string, unknown> | undefined
+  readonly writable: boolean
+  readonly revision?: number | undefined
+}
+
+export interface ConfigPathOp {
+  readonly op: 'set' | 'unset'
+  readonly path: readonly string[]
+  readonly value?: unknown
+}
+
+export interface ConfigPageFormLike {
+  readonly state: ConfigFormSnapshotLike
+  mutate(ops: readonly ConfigPathOp[], expectedRevision?: number): Promise<boolean>
+}
+
 export interface SharedConfigFormLike {
-  useFields?: () => Record<string, unknown>
-  useStatus?: () => { readonly dirty?: boolean; readonly saving?: boolean; readonly error?: string }
-  setField?: (key: string, value: unknown) => void
-  save?: () => Promise<void> | void
+  getSnapshot(): ConfigFormSnapshotLike
+  subscribe(listener: () => void): () => void
+  set?(field: string, value: unknown): Promise<boolean>
+  mutate(ops: readonly ConfigPathOp[], expectedRevision?: number): Promise<boolean>
 }
 
 export interface SharedFormRef {
@@ -28,85 +47,162 @@ interface ModelOption {
 
 export interface SettingsPanelProps {
   readonly view?: 'page' | 'summary'
-  readonly form?: SharedConfigFormLike
+  readonly form?: ConfigPageFormLike
   readonly sharedFormRef?: SharedFormRef
   readonly useNextPromptConfig: <T>(selector: (config: NextPromptConfig) => T) => T
   readonly store: PredictionStore
 }
 
+const NOOP_SUBSCRIBE = () => () => {}
+const ABSENT_FORM_SNAPSHOT: ConfigFormSnapshotLike = Object.freeze({
+  status: 'unavailable',
+  value: undefined,
+  writable: false,
+  revision: undefined,
+})
+
+async function postHostApi(path: string, body = '{}'): Promise<Response> {
+  const init: RequestInit = {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body,
+  }
+  const resp = await fetch(path, init)
+  if (resp.status === 404 && !path.startsWith('/')) {
+    return fetch(`/${path}`, init)
+  }
+  return resp
+}
+
 export function SettingsPanel(props: SettingsPanelProps) {
   const { view = 'page', form: directForm, sharedFormRef, useNextPromptConfig, store } = props
   const syncedConfig = useNextPromptConfig(c => c)
+
   const sharedForm = useSyncExternalStore(
-    sharedFormRef?.subscribe ?? (() => () => {}),
-    () => sharedFormRef?.getSnapshot(),
-    () => sharedFormRef?.getSnapshot(),
+    sharedFormRef ? sharedFormRef.subscribe : NOOP_SUBSCRIBE,
+    sharedFormRef ? sharedFormRef.getSnapshot : () => undefined,
+    sharedFormRef ? sharedFormRef.getSnapshot : () => undefined,
   )
-  const form = directForm ?? sharedForm
-  const formFields = form?.useFields?.()
-  const config = formFields !== undefined ? resolveConfig({ ...syncedConfig, ...formFields }) : syncedConfig
+
+  const sharedSnapshot = useSyncExternalStore(
+    sharedForm ? listener => sharedForm.subscribe(listener) : NOOP_SUBSCRIBE,
+    sharedForm ? () => sharedForm.getSnapshot() : () => ABSENT_FORM_SNAPSHOT,
+    sharedForm ? () => sharedForm.getSnapshot() : () => ABSENT_FORM_SNAPSHOT,
+  )
+
+  const effectiveSource: ConfigFormSnapshotLike | undefined =
+    directForm?.state ?? (sharedForm ? sharedSnapshot : undefined)
+  const hasWriter = directForm !== undefined || sharedForm !== undefined
+
+  const saved = useMemo(
+    () => (effectiveSource?.value !== undefined ? resolveConfig(effectiveSource.value) : syncedConfig),
+    [effectiveSource?.value, syncedConfig],
+  )
+  const [draft, setDraft] = useState<NextPromptConfig>(() => saved)
+  const draftRef = useRef<NextPromptConfig>(draft)
+  draftRef.current = draft
 
   const [models, setModels] = useState<ModelOption[]>([])
+  const [modelsState, setModelsState] = useState<'loading' | 'ready' | 'error'>('loading')
+  const [modelsHint, setModelsHint] = useState<string>('')
   const [statusMsg, setStatusMsg] = useState<string>('')
   const saveTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const pendingPatchRef = useRef<Partial<NextPromptConfig>>({})
+
+  useEffect(() => {
+    if (!sameConfig(saved, draftRef.current) && Object.keys(pendingPatchRef.current).length === 0) {
+      setDraft(saved)
+    }
+  }, [saved])
+
+  const loadModels = useCallback(async () => {
+    setModelsState('loading')
+    setModelsHint('')
+    try {
+      const resp = await postHostApi('api/dsh-next-prompt/models')
+      if (!resp.ok) {
+        setModelsState('error')
+        setModelsHint(`模型列表读取失败 (HTTP ${resp.status})`)
+        return
+      }
+      const data = (await resp.json()) as { ok?: boolean; models?: ModelOption[] }
+      const list = Array.isArray(data?.models) ? data.models : []
+      setModels(list)
+      setModelsState('ready')
+      if (list.length === 0) {
+        setModelsHint('未检测到已启用的模型，请检查模型供应商或点击刷新。')
+      }
+    } catch {
+      setModelsState('error')
+      setModelsHint('模型列表读取失败，请点击刷新重试。')
+    }
+  }, [])
 
   useEffect(() => {
     if (view !== 'page') return undefined
     let active = true
-    void fetch('api/dsh-next-prompt/models', {
-      method: 'POST',
-      headers: { 'content-type': 'application/json' },
-      body: '{}',
-    })
-      .then(r => (r.ok ? r.json() : null))
-      .then((data: { models?: ModelOption[] } | null) => {
-        if (!active || !data || !Array.isArray(data.models)) return
-        setModels(data.models)
-      })
-      .catch(() => {})
+    void (async () => {
+      if (!active) return
+      await loadModels()
+    })()
     return () => { active = false }
-  }, [view])
+  }, [view, loadModels])
 
   useEffect(() => () => {
     if (saveTimerRef.current !== null) clearTimeout(saveTimerRef.current)
   }, [])
 
-  const commit = useCallback((patch: Partial<NextPromptConfig>, debounceMs = 0) => {
-    if (!form?.setField) return
-    for (const [key, val] of Object.entries(patch)) {
-      form.setField(key, val)
-    }
-    const doSave = () => {
-      try {
-        const res = form.save?.()
-        if (res && typeof (res as Promise<void>).then === 'function') {
-          void (res as Promise<void>).then(() => setStatusMsg('已自动保存')).catch(() => setStatusMsg('保存失败'))
-        } else {
-          setStatusMsg('已自动保存')
-        }
-      } catch {
-        setStatusMsg('保存失败')
+  const ready = effectiveSource?.status === 'ready'
+  const readOnly = !(hasWriter && ready && effectiveSource?.writable === true)
+
+  const flushPatch = useCallback(async (patch: Partial<NextPromptConfig>) => {
+    const entries = Object.entries(patch)
+    if (entries.length === 0) return
+    const ops: ConfigPathOp[] = entries.map(([key, value]) => ({
+      op: 'set',
+      path: [key],
+      value,
+    }))
+    try {
+      let ok = false
+      if (directForm !== undefined) {
+        ok = await directForm.mutate(ops)
+      } else if (sharedForm !== undefined) {
+        ok = await sharedForm.mutate(ops)
       }
+      setStatusMsg(ok ? '已自动保存' : '保存被拒绝，已回退')
+      if (!ok) setDraft(saved)
+    } catch {
+      setStatusMsg('保存失败')
+      setDraft(saved)
+    }
+  }, [directForm, sharedForm, saved])
+
+  const commit = useCallback((patch: Partial<NextPromptConfig>, debounceMs = 0) => {
+    if (readOnly) return
+    setDraft(prev => resolveConfig({ ...prev, ...patch }))
+    pendingPatchRef.current = { ...pendingPatchRef.current, ...patch }
+
+    const run = () => {
+      const toSend = pendingPatchRef.current
+      pendingPatchRef.current = {}
+      void flushPatch(toSend)
     }
     if (saveTimerRef.current !== null) clearTimeout(saveTimerRef.current)
     if (debounceMs > 0) {
       saveTimerRef.current = setTimeout(() => {
         saveTimerRef.current = null
-        doSave()
+        run()
       }, debounceMs)
     } else {
-      doSave()
+      run()
     }
-  }, [form])
+  }, [readOnly, flushPatch])
 
   const handleClearCache = useCallback(() => {
     store.clearAll()
-    void fetch('api/dsh-next-prompt/clear-cache', {
-      method: 'POST',
-      headers: { 'content-type': 'application/json' },
-      body: '{}',
-    })
-      .then(() => setStatusMsg('内存缓存已清空'))
+    void postHostApi('api/dsh-next-prompt/clear-cache')
+      .then(r => setStatusMsg(r.ok ? '内存缓存已清空' : '本地状态已清空'))
       .catch(() => setStatusMsg('本地状态已清空'))
   }, [store])
 
@@ -116,16 +212,16 @@ export function SettingsPanel(props: SettingsPanelProps) {
   }, [commit])
 
   if (view === 'summary') {
-    const modeLabel = config.triggerMode === 'auto' ? '自动' : '仅手动'
-    const styleLabel = config.style === 'complete' ? '完整版' : '精简版'
+    const modeLabel = saved.triggerMode === 'auto' ? '自动' : '仅手动'
+    const styleLabel = saved.style === 'complete' ? '完整版' : '精简版'
     return (
       <span style={{ color: 'var(--dsw-alias-label-secondary)', fontSize: 12 }}>
-        {config.enabled ? `已启用 · ${modeLabel} · ${styleLabel}` : '已关闭'}
+        {saved.enabled ? `已启用 · ${modeLabel} · ${styleLabel}` : '已关闭'}
       </span>
     )
   }
 
-  const readOnly = form === undefined || typeof form.setField !== 'function'
+  const config = draft
   const selectedRouteMissing = config.modelOverride !== '' && !models.some(m => m.route === config.modelOverride)
 
   return (
@@ -201,24 +297,38 @@ export function SettingsPanel(props: SettingsPanelProps) {
         <div className="dsh-np-row">
           <div className="dsh-np-copy">
             <span className="dsh-np-label">预测专用轻量模型</span>
-            <span className="dsh-np-hint">推荐指定一个快速低价模型（如 Flash）；留空则跟随当前会话模型。</span>
+            <span className="dsh-np-hint">
+              {modelsHint || '推荐指定一个快速低价模型（如 Flash）；留空则跟随当前会话模型。'}
+            </span>
           </div>
-          <select
-            className="dsh-np-select"
-            disabled={readOnly}
-            value={config.modelOverride}
-            onChange={e => commit({ modelOverride: e.target.value })}
-          >
-            <option value="">跟随当前会话模型（默认）</option>
-            {selectedRouteMissing && (
-              <option value={config.modelOverride}>{config.modelOverride}</option>
-            )}
-            {models.map(m => (
-              <option key={m.route} value={m.route}>
-                {m.label}
+          <div className="dsh-np-model-ctrl">
+            <select
+              className="dsh-np-select"
+              disabled={readOnly}
+              value={config.modelOverride}
+              onChange={e => commit({ modelOverride: e.target.value })}
+            >
+              <option value="">
+                {modelsState === 'loading' ? '正在读取可用模型…' : '跟随当前会话模型（默认）'}
               </option>
-            ))}
-          </select>
+              {selectedRouteMissing && (
+                <option value={config.modelOverride}>{config.modelOverride}</option>
+              )}
+              {models.map(m => (
+                <option key={m.route} value={m.route}>
+                  {m.label}
+                </option>
+              ))}
+            </select>
+            <button
+              type="button"
+              className="dsh-np-btn"
+              disabled={modelsState === 'loading'}
+              onClick={() => { void loadModels() }}
+            >
+              {modelsState === 'loading' ? '…' : '刷新'}
+            </button>
+          </div>
         </div>
 
         <div className="dsh-np-row">
@@ -276,7 +386,9 @@ export function SettingsPanel(props: SettingsPanelProps) {
 
       <div className="dsh-np-footer">
         <span className="dsh-np-status">
-          {readOnly ? '请从“包含的组件 → next-prompt”进入以修改配置。' : (statusMsg || '预测结果仅驻留内存，绝不写入会话日志。')}
+          {readOnly
+            ? (effectiveSource?.status === 'loading' ? '正在同步配置…' : '当前配置表单为只读状态。')
+            : (statusMsg || '预测结果仅驻留内存，绝不写入会话日志。')}
         </span>
         <div className="dsh-np-actions">
           <button type="button" className="dsh-np-btn" onClick={handleClearCache}>

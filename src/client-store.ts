@@ -111,7 +111,7 @@ export class PredictionStore {
     this.emit()
 
     try {
-      const resp = await fetch('api/dsh-next-prompt/predict', {
+      const init: RequestInit = {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
         body: JSON.stringify({
@@ -120,7 +120,11 @@ export class PredictionStore {
           force: Boolean(options.force),
         }),
         signal: controller.signal,
-      })
+      }
+      let resp = await fetch('api/dsh-next-prompt/predict', init)
+      if (resp.status === 404 && !controller.signal.aborted) {
+        resp = await fetch('/api/dsh-next-prompt/predict', init)
+      }
       if (controller.signal.aborted) return
       if (!resp.ok) {
         this.entries.set(sessionId, {

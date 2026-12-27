@@ -130,34 +130,36 @@ export class NextPromptPredictor {
   }
 
   async listModels(llm: HostLlmServiceLike): Promise<AvailableModelOption[]> {
-    const out: AvailableModelOption[] = []
     let providers: HostLlmProviderInfo[] = []
     try {
       providers = llm.listProviders() ?? []
     } catch {
-      return out
+      return []
     }
-    for (const provider of providers) {
-      if (!provider?.id) continue
+    const groups = await Promise.all(providers.map(async (provider) => {
+      if (!provider?.id) return []
       try {
         const models = (await llm.listModels(provider.id)) ?? []
+        const items: AvailableModelOption[] = []
         for (const m of models) {
           if (!m?.id) continue
           const route = `${provider.id}/${m.id}`
           const pLabel = provider.name && provider.name !== provider.id ? provider.name : provider.id
           const mLabel = m.name && m.name !== m.id ? `${m.name} (${m.id})` : m.id
-          out.push({
+          items.push({
             route,
             provider: provider.id,
             model: m.id,
             label: `${pLabel} · ${mLabel}`,
           })
         }
+        return items
       } catch {
         // Ignore a single failing provider without breaking model discovery.
+        return []
       }
-    }
-    return out
+    }))
+    return groups.flat()
   }
 
   async predict(input: {

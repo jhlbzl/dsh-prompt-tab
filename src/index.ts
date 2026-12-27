@@ -43,17 +43,23 @@ interface HostContextLike {
   inject(deps: readonly string[], callback: (subCtx: HostContextLike) => void): void
 }
 
-type VolatileRef<T> = { getSnapshot?: () => T } | T
+type VolatileRef<T> = { get?: () => T; getSnapshot?: () => T } | T
 
-function readLiveConfig(raw: Record<string, VolatileRef<unknown>> | undefined): NextPromptConfig {
+export function readLiveConfig(raw: Record<string, VolatileRef<unknown>> | undefined): NextPromptConfig {
   if (!raw) return { ...DEFAULT_CONFIG }
   const flat: Record<string, unknown> = {}
   for (const [key, val] of Object.entries(raw)) {
-    if (val !== null && typeof val === 'object' && typeof (val as { getSnapshot?: unknown }).getSnapshot === 'function') {
-      flat[key] = (val as { getSnapshot: () => unknown }).getSnapshot()
-    } else {
-      flat[key] = val
+    if (val !== null && typeof val === 'object') {
+      if (typeof (val as { get?: unknown }).get === 'function') {
+        flat[key] = (val as { get: () => unknown }).get()
+        continue
+      }
+      if (typeof (val as { getSnapshot?: unknown }).getSnapshot === 'function') {
+        flat[key] = (val as { getSnapshot: () => unknown }).getSnapshot()
+        continue
+      }
     }
+    flat[key] = val
   }
   return resolveConfig(flat)
 }

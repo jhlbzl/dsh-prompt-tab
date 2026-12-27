@@ -140,9 +140,19 @@ export const NEXT_PROMPT_STYLES = `
   font-weight: 600;
   box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08);
 }
+.dsh-np-seg-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+.dsh-np-model-ctrl {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex: none;
+}
 .dsh-np-select {
-  min-width: 220px;
-  max-width: 310px;
+  min-width: 210px;
+  max-width: 290px;
   padding: 6px 9px;
   border-radius: 8px;
   border: 1px solid var(--dsw-alias-border-l2);
@@ -150,6 +160,11 @@ export const NEXT_PROMPT_STYLES = `
   color: var(--dsw-alias-label-primary);
   font: inherit;
   font-size: 12px;
+}
+.dsh-np-select:disabled,
+.dsh-np-switch:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
 }
 .dsh-np-range-wrap {
   display: inline-flex;

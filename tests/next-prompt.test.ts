@@ -165,6 +165,26 @@ describe('dsh-next-prompt — Config, Context Slicer, Prompt Builder & Predictor
       selectFastReasoningControls({}, { id: 'm', reasoning: { supportedEfforts: ['none', 'low', 'high'] } }),
       { reasoningEffort: 'none' },
     )
+
+    const listed = await predictor.listModels({
+      listProviders: () => [
+        { id: 'workbuddy', name: 'WorkBuddy' },
+        { id: 'broken', name: 'Broken' },
+      ],
+      listModels: async (provider) => {
+        if (provider === 'broken') throw new Error('provider offline')
+        return [{ id: 'deepseek-v4.1-flash', name: 'DeepSeek-V4.1-Flash' }]
+      },
+      prepareCall: llm.prepareCall,
+    })
+    assert.deepEqual(listed, [
+      {
+        route: 'workbuddy/deepseek-v4.1-flash',
+        provider: 'workbuddy',
+        model: 'deepseek-v4.1-flash',
+        label: 'WorkBuddy · DeepSeek-V4.1-Flash (deepseek-v4.1-flash)',
+      },
+    ])
   })
 
   it('respects strict Cordis Proxy on client bundle and registers all 4 slots with function inject', async () => {
@@ -183,6 +203,8 @@ describe('dsh-next-prompt — Config, Context Slicer, Prompt Builder & Predictor
     })
     const code = built.outputFiles[0]!.text
     assert.ok(code.length < 35_000, `client bundle should stay lean (<35KB), got ${code.length} bytes`)
+    assert.equal(code.includes('.setField'), false, 'must use real DSH ConfigForm.mutate(), not setField()')
+    assert.equal(code.includes('.mutate('), true, 'client bundle must persist config via ConfigForm.mutate()')
 
     const mod: { exports: { inject?: string[]; apply?: (ctx: unknown, cfg?: unknown) => void } } = { exports: {} }
     const fakeReact = {
@@ -261,6 +283,25 @@ describe('dsh-next-prompt — Config, Context Slicer, Prompt Builder & Predictor
     const hostMod = await import('../src/index.ts')
     const fields = Object.keys((hostMod.Config as unknown as { dict?: Record<string, unknown> }).dict ?? {})
     assert.equal(fields.length, 7)
+
+    const realVolatileConfig = hostMod.Config({
+      enabled: false,
+      triggerMode: 'manual',
+      style: 'concise',
+      modelOverride: 'workbuddy/deepseek-v4.1-flash',
+      maxContextChars: 2400,
+      showBadge: false,
+      hotkeysEnabled: false,
+    }) as unknown as Record<string, { get?: () => unknown }>
+    assert.deepEqual(hostMod.readLiveConfig(realVolatileConfig), {
+      enabled: false,
+      triggerMode: 'manual',
+      style: 'concise',
+      modelOverride: 'workbuddy/deepseek-v4.1-flash',
+      maxContextChars: 2400,
+      showBadge: false,
+      hotkeysEnabled: false,
+    })
 
     const routes: string[] = []
     const rootAllowed = new Set(['effect', 'inject'])
