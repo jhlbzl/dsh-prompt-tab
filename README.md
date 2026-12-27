@@ -1,4 +1,4 @@
-# DSH Next Prompt（下一句提示）
+# DSH Prompt Tab（下一句提示）
 
 [English](./README_EN.md) | 简体中文
 
@@ -32,22 +32,22 @@
 打开 DeepSeek Harness → **插件** → **添加插件**，输入包名：
 
 ```text
-dsh-next-prompt
+dsh-prompt-tab
 ```
 
 ### 方式 2：通过 DSH CLI 安装
 
 ```bash
-dsh plugin --profile desktop add dsh-next-prompt
+dsh plugin --profile desktop add dsh-prompt-tab
 ```
 
-重启 DeepSeek Harness 后，打开 **「插件 → 下一句提示」**，即可选择预测专用轻量模型（推荐 Flash 类快速低价模型）与默认风格。
+重启 DeepSeek Harness 后，打开 **「插件 → Prompt Tab · 下一句提示」**，即可选择预测专用轻量模型（推荐 Flash 类快速低价模型）与默认风格。
 
 ## 本地开发与构建
 
 ```bash
-git clone https://github.com/lianmengmu697-source/dsh-next-prompt.git
-cd dsh-next-prompt
+git clone https://github.com/lianmengmu697-source/dsh-prompt-tab.git
+cd dsh-prompt-tab
 npm install
 npm run verify   # TypeScript 类型检查 + 单元测试 + 构建 lib/index.js 与 lib/client.js
 ```

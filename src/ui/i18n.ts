@@ -1,7 +1,7 @@
-export const LOCALE_NAMESPACE = 'nextPrompt'
+export const LOCALE_NAMESPACE = 'promptTab'
 
 export const ZH_MESSAGES: Readonly<Record<string, string>> = {
-  title: '下一句提示',
+  title: 'Prompt Tab · 下一句提示',
   version: 'v0.1.0',
   subtitlePrefix: '根据当前会话上下文在空输入框中呈现灰色幽灵提示词，按 ',
   subtitleMid: ' 填入（绝不自动发送，可 ',
@@ -57,7 +57,7 @@ export const ZH_MESSAGES: Readonly<Record<string, string>> = {
 }
 
 export const EN_MESSAGES: Readonly<Record<string, string>> = {
-  title: 'Next Prompt',
+  title: 'Prompt Tab',
   version: 'v0.1.0',
   subtitlePrefix: 'Predicts your next prompt as subtle inline ghost text in the empty composer. Press ',
   subtitleMid: ' to fill (never auto-sends; undo with ',

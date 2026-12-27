@@ -1,16 +1,16 @@
 {
-  "name": "dsh-next-prompt",
+  "name": "dsh-prompt-tab",
   "version": "0.1.0",
-  "description": "Lightweight context-aware next-prompt ghost text and Tab completion for DeepSeek Harness.",
+  "description": "Lightweight context-aware next-prompt ghost text and Tab completion for DeepSeek Harness, with switchable Complete/Concise styles and lightweight model routing.",
   "author": "lianmengmu697-source",
   "license": "MIT",
-  "homepage": "https://github.com/lianmengmu697-source/dsh-next-prompt#readme",
+  "homepage": "https://github.com/lianmengmu697-source/dsh-prompt-tab#readme",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/lianmengmu697-source/dsh-next-prompt.git"
+    "url": "git+https://github.com/lianmengmu697-source/dsh-prompt-tab.git"
   },
   "bugs": {
-    "url": "https://github.com/lianmengmu697-source/dsh-next-prompt/issues"
+    "url": "https://github.com/lianmengmu697-source/dsh-prompt-tab/issues"
   },
   "keywords": [
     "deepseek-harness",

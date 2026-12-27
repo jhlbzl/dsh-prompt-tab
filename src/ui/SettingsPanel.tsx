@@ -124,7 +124,7 @@ export function SettingsPanel(props: SettingsPanelProps) {
     setModelsHintKey('')
     setModelsHttpCode(null)
     try {
-      const resp = await postHostApi('api/dsh-next-prompt/models')
+      const resp = await postHostApi('api/dsh-prompt-tab/models')
       if (!resp.ok) {
         setModelsState('error')
         setModelsHintKey('model.error')
@@ -205,7 +205,7 @@ export function SettingsPanel(props: SettingsPanelProps) {
 
   const handleClearCache = useCallback(() => {
     store.clearAll()
-    void postHostApi('api/dsh-next-prompt/clear-cache')
+    void postHostApi('api/dsh-prompt-tab/clear-cache')
       .then(r => setStatusKey(r.ok ? 'status.cacheCleared' : 'status.localCleared'))
       .catch(() => setStatusKey('status.localCleared'))
   }, [store])
@@ -235,18 +235,18 @@ export function SettingsPanel(props: SettingsPanelProps) {
     : t('model.hint')
 
   return (
-    <div className="dsh-np-settings">
-      <div className="dsh-np-head">
+    <div className="dsh-pt-settings">
+      <div className="dsh-pt-head">
         <div>
-          <div className="dsh-np-title-row">
-            <h2 className="dsh-np-title">{t('title')}</h2>
-            <span className="dsh-np-ver">{t('version')}</span>
+          <div className="dsh-pt-title-row">
+            <h2 className="dsh-pt-title">{t('title')}</h2>
+            <span className="dsh-pt-ver">{t('version')}</span>
           </div>
-          <p className="dsh-np-sub">
+          <p className="dsh-pt-sub">
             {t('subtitlePrefix')}
-            <span className="dsh-np-kbd">Tab</span>
+            <span className="dsh-pt-kbd">Tab</span>
             {t('subtitleMid')}
-            <span className="dsh-np-kbd">Ctrl+Z</span>
+            <span className="dsh-pt-kbd">Ctrl+Z</span>
             {t('subtitleSuffix')}
           </p>
         </div>
@@ -255,19 +255,19 @@ export function SettingsPanel(props: SettingsPanelProps) {
           role="switch"
           aria-checked={config.enabled}
           aria-label={t('enable.aria')}
-          className="dsh-np-switch"
+          className="dsh-pt-switch"
           disabled={readOnly}
           onClick={() => commit({ enabled: !config.enabled })}
         />
       </div>
 
-      <div className="dsh-np-card">
-        <div className="dsh-np-row">
-          <div className="dsh-np-copy">
-            <span className="dsh-np-label">{t('trigger.label')}</span>
-            <span className="dsh-np-hint">{t('trigger.hint')}</span>
+      <div className="dsh-pt-card">
+        <div className="dsh-pt-row">
+          <div className="dsh-pt-copy">
+            <span className="dsh-pt-label">{t('trigger.label')}</span>
+            <span className="dsh-pt-hint">{t('trigger.hint')}</span>
           </div>
-          <div className="dsh-np-seg">
+          <div className="dsh-pt-seg">
             {([
               ['auto', t('trigger.auto')],
               ['manual', t('trigger.manual')],
@@ -276,7 +276,7 @@ export function SettingsPanel(props: SettingsPanelProps) {
                 key={mode}
                 type="button"
                 disabled={readOnly}
-                className={`dsh-np-seg-btn${config.triggerMode === mode ? ' dsh-np-seg-btn-active' : ''}`}
+                className={`dsh-pt-seg-btn${config.triggerMode === mode ? ' dsh-pt-seg-btn-active' : ''}`}
                 onClick={() => commit({ triggerMode: mode })}
               >
                 {label}
@@ -285,12 +285,12 @@ export function SettingsPanel(props: SettingsPanelProps) {
           </div>
         </div>
 
-        <div className="dsh-np-row">
-          <div className="dsh-np-copy">
-            <span className="dsh-np-label">{t('style.label')}</span>
-            <span className="dsh-np-hint">{t('style.hint')}</span>
+        <div className="dsh-pt-row">
+          <div className="dsh-pt-copy">
+            <span className="dsh-pt-label">{t('style.label')}</span>
+            <span className="dsh-pt-hint">{t('style.hint')}</span>
           </div>
-          <div className="dsh-np-seg">
+          <div className="dsh-pt-seg">
             {([
               ['complete', t('style.complete')],
               ['concise', t('style.concise')],
@@ -299,7 +299,7 @@ export function SettingsPanel(props: SettingsPanelProps) {
                 key={st}
                 type="button"
                 disabled={readOnly}
-                className={`dsh-np-seg-btn${config.style === st ? ' dsh-np-seg-btn-active' : ''}`}
+                className={`dsh-pt-seg-btn${config.style === st ? ' dsh-pt-seg-btn-active' : ''}`}
                 onClick={() => commit({ style: st })}
               >
                 {label}
@@ -308,14 +308,14 @@ export function SettingsPanel(props: SettingsPanelProps) {
           </div>
         </div>
 
-        <div className="dsh-np-row">
-          <div className="dsh-np-copy">
-            <span className="dsh-np-label">{t('model.label')}</span>
-            <span className="dsh-np-hint">{modelHintText}</span>
+        <div className="dsh-pt-row">
+          <div className="dsh-pt-copy">
+            <span className="dsh-pt-label">{t('model.label')}</span>
+            <span className="dsh-pt-hint">{modelHintText}</span>
           </div>
-          <div className="dsh-np-model-ctrl">
+          <div className="dsh-pt-model-ctrl">
             <select
-              className="dsh-np-select"
+              className="dsh-pt-select"
               disabled={readOnly}
               value={config.modelOverride}
               onChange={e => commit({ modelOverride: e.target.value })}
@@ -334,7 +334,7 @@ export function SettingsPanel(props: SettingsPanelProps) {
             </select>
             <button
               type="button"
-              className="dsh-np-btn"
+              className="dsh-pt-btn"
               disabled={modelsState === 'loading'}
               onClick={() => { void loadModels() }}
             >
@@ -343,15 +343,15 @@ export function SettingsPanel(props: SettingsPanelProps) {
           </div>
         </div>
 
-        <div className="dsh-np-row">
-          <div className="dsh-np-copy">
-            <span className="dsh-np-label">{t('chars.label')}</span>
-            <span className="dsh-np-hint">{t('chars.hint')}</span>
+        <div className="dsh-pt-row">
+          <div className="dsh-pt-copy">
+            <span className="dsh-pt-label">{t('chars.label')}</span>
+            <span className="dsh-pt-hint">{t('chars.hint')}</span>
           </div>
-          <div className="dsh-np-range-wrap">
+          <div className="dsh-pt-range-wrap">
             <input
               type="range"
-              className="dsh-np-range"
+              className="dsh-pt-range"
               disabled={readOnly}
               min={CONTEXT_CHAR_LIMITS.min}
               max={CONTEXT_CHAR_LIMITS.max}
@@ -359,54 +359,54 @@ export function SettingsPanel(props: SettingsPanelProps) {
               value={config.maxContextChars}
               onChange={e => commit({ maxContextChars: Number(e.target.value) }, 160)}
             />
-            <span className="dsh-np-val">{config.maxContextChars} {t('chars.unit')}</span>
+            <span className="dsh-pt-val">{config.maxContextChars} {t('chars.unit')}</span>
           </div>
         </div>
 
-        <div className="dsh-np-row">
-          <div className="dsh-np-copy">
-            <span className="dsh-np-label">{t('badge.label')}</span>
-            <span className="dsh-np-hint">{t('badge.hint')}</span>
+        <div className="dsh-pt-row">
+          <div className="dsh-pt-copy">
+            <span className="dsh-pt-label">{t('badge.label')}</span>
+            <span className="dsh-pt-hint">{t('badge.hint')}</span>
           </div>
           <button
             type="button"
             role="switch"
             aria-checked={config.showBadge}
             aria-label={t('badge.aria')}
-            className="dsh-np-switch"
+            className="dsh-pt-switch"
             disabled={readOnly}
             onClick={() => commit({ showBadge: !config.showBadge })}
           />
         </div>
 
-        <div className="dsh-np-row">
-          <div className="dsh-np-copy">
-            <span className="dsh-np-label">{t('hotkeys.label')}</span>
-            <span className="dsh-np-hint">{t('hotkeys.hint')}</span>
+        <div className="dsh-pt-row">
+          <div className="dsh-pt-copy">
+            <span className="dsh-pt-label">{t('hotkeys.label')}</span>
+            <span className="dsh-pt-hint">{t('hotkeys.hint')}</span>
           </div>
           <button
             type="button"
             role="switch"
             aria-checked={config.hotkeysEnabled}
             aria-label={t('hotkeys.aria')}
-            className="dsh-np-switch"
+            className="dsh-pt-switch"
             disabled={readOnly}
             onClick={() => commit({ hotkeysEnabled: !config.hotkeysEnabled })}
           />
         </div>
       </div>
 
-      <div className="dsh-np-footer">
-        <span className="dsh-np-status">
+      <div className="dsh-pt-footer">
+        <span className="dsh-pt-status">
           {readOnly
             ? (effectiveSource?.status === 'loading' ? t('status.loading') : t('status.readonly'))
             : (statusKey !== '' ? t(statusKey) : t('status.default'))}
         </span>
-        <div className="dsh-np-actions">
-          <button type="button" className="dsh-np-btn" onClick={handleClearCache}>
+        <div className="dsh-pt-actions">
+          <button type="button" className="dsh-pt-btn" onClick={handleClearCache}>
             {t('btn.clearCache')}
           </button>
-          <button type="button" className="dsh-np-btn" disabled={readOnly} onClick={handleReset}>
+          <button type="button" className="dsh-pt-btn" disabled={readOnly} onClick={handleReset}>
             {t('btn.reset')}
           </button>
         </div>

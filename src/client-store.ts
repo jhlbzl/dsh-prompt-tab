@@ -163,9 +163,9 @@ export class PredictionStore {
         }),
         signal: controller.signal,
       }
-      let resp = await fetch('api/dsh-next-prompt/predict', init)
+      let resp = await fetch('api/dsh-prompt-tab/predict', init)
       if (resp.status === 404 && !controller.signal.aborted) {
-        resp = await fetch('/api/dsh-next-prompt/predict', init)
+        resp = await fetch('/api/dsh-prompt-tab/predict', init)
       }
       if (controller.signal.aborted) return
       if (!resp.ok) {

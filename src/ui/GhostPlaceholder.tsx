@@ -217,12 +217,12 @@ export function GhostPlaceholder(props: GhostPlaceholderProps) {
     return (
       <span
         ref={anchorRef}
-        className="dsh-np-ghost"
-        data-dsh-next-prompt="ready"
+        className="dsh-pt-ghost"
+        data-dsh-prompt-tab="ready"
       >
-        <span className="dsh-np-text">{entry.suggestion}</span>
+        <span className="dsh-pt-text">{entry.suggestion}</span>
         {config.showBadge && (
-          <span className="dsh-np-badge">
+          <span className="dsh-pt-badge">
             {entry.style === 'complete' ? t('ghost.badgeComplete') : t('ghost.badgeConcise')}
           </span>
         )}
@@ -232,16 +232,16 @@ export function GhostPlaceholder(props: GhostPlaceholderProps) {
 
   if (config.enabled && entry.status === 'loading' && entry.manualLoading) {
     return (
-      <span ref={anchorRef} className="dsh-np-ghost" data-dsh-next-prompt="status">
-        <span className="dsh-np-text dsh-np-loading">{t('ghost.loading')}</span>
+      <span ref={anchorRef} className="dsh-pt-ghost" data-dsh-prompt-tab="status">
+        <span className="dsh-pt-text dsh-pt-loading">{t('ghost.loading')}</span>
       </span>
     )
   }
 
   if (config.enabled && entry.notice !== null && !entry.dismissed) {
     return (
-      <span ref={anchorRef} className="dsh-np-ghost" data-dsh-next-prompt="status">
-        <span className="dsh-np-text dsh-np-loading">{t(noticeKeyOf(entry.notice))}</span>
+      <span ref={anchorRef} className="dsh-pt-ghost" data-dsh-prompt-tab="status">
+        <span className="dsh-pt-text dsh-pt-loading">{t(noticeKeyOf(entry.notice))}</span>
       </span>
     )
   }

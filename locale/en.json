@@ -1,6 +1,6 @@
 {
   "meta": {
-    "title": "Next Prompt",
-    "description": "Infers your next prompt from active conversation context as inline ghost text in the empty composer. Press Tab to fill (never auto-sends), with switchable Concise/Complete styles and optional lightweight model routing."
+    "title": "Prompt Tab",
+    "description": "Infers your next prompt from active conversation context as full multi-line ghost text in the empty composer. Press Tab to fill (never auto-sends), with switchable Complete/Concise styles and lightweight model routing."
   }
 }

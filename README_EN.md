@@ -1,4 +1,4 @@
-# DSH Next Prompt
+# DSH Prompt Tab
 
 English | [简体中文](./README.md)
 
@@ -33,22 +33,22 @@ A lightweight, context-aware **next-prompt ghost-text** plugin for **DeepSeek Ha
 Open DeepSeek Harness → **Plugins** → **Add Plugin**, and install:
 
 ```text
-dsh-next-prompt
+dsh-prompt-tab
 ```
 
 ### Option 2: DSH CLI
 
 ```bash
-dsh plugin --profile desktop add dsh-next-prompt
+dsh plugin --profile desktop add dsh-prompt-tab
 ```
 
-Restart DeepSeek Harness, then open **Plugins → Next Prompt** to optionally choose a fast lightweight model override and your preferred default style.
+Restart DeepSeek Harness, then open **Plugins → Prompt Tab** to optionally choose a fast lightweight model override and your preferred default style.
 
 ## Local Development
 
 ```bash
-git clone https://github.com/lianmengmu697-source/dsh-next-prompt.git
-cd dsh-next-prompt
+git clone https://github.com/lianmengmu697-source/dsh-prompt-tab.git
+cd dsh-prompt-tab
 npm install
 npm run verify   # typecheck + unit tests + build lib/index.js and lib/client.js
 ```

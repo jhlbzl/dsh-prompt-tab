@@ -1,6 +1,6 @@
 # Changelog
 
-All notable changes to `dsh-next-prompt` will be documented in this file.
+All notable changes to `dsh-prompt-tab` will be documented in this file.
 
 ## [0.1.0] - 2026-12-27
 

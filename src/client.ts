@@ -70,16 +70,16 @@ function createConfigObservable(refs: SyncedNextPromptConfig) {
 export function apply(ctx: ClientContextLike, config?: Partial<SyncedNextPromptConfig>): void {
   ctx.effect(() => {
     const style = document.createElement('style')
-    style.setAttribute('data-dsh-next-prompt-styles', '')
+    style.setAttribute('data-dsh-prompt-tab-styles', '')
     style.textContent = NEXT_PROMPT_STYLES
     document.head.appendChild(style)
     return () => { style.remove() }
-  }, 'dsh-next-prompt: styles')
+  }, 'dsh-prompt-tab: styles')
 
   const store = new PredictionStore()
   ctx.effect(() => () => {
     store.clearAll()
-  }, 'dsh-next-prompt: prediction store cleanup')
+  }, 'dsh-prompt-tab: prediction store cleanup')
 
   const nextPromptConfig = createConfigObservable((config ?? {}) as SyncedNextPromptConfig)
 
@@ -103,13 +103,13 @@ export function apply(ctx: ClientContextLike, config?: Partial<SyncedNextPromptC
           offZh()
           offEn()
         }
-      }, 'dsh-next-prompt: locale dictionaries')
+      }, 'dsh-prompt-tab: locale dictionaries')
     })
 
     ctx.inject(['configForms'], (subCtx) => {
       const service = subCtx.configForms
       if (service === undefined || typeof service.get !== 'function') return
-      const next = service.get('next-prompt')
+      const next = service.get('prompt-tab')
       if (next !== currentSharedForm) {
         currentSharedForm = next
         for (const l of formListeners) l()
@@ -119,17 +119,17 @@ export function apply(ctx: ClientContextLike, config?: Partial<SyncedNextPromptC
           currentSharedForm = undefined
           for (const l of formListeners) l()
         }
-      }, 'dsh-next-prompt: detach shared form')
+      }, 'dsh-prompt-tab: detach shared form')
     })
   }
   ctx.effect(() => () => {
     currentSharedForm = undefined
     formListeners.clear()
-  }, 'dsh-next-prompt: shared form ref')
+  }, 'dsh-prompt-tab: shared form ref')
 
   ctx.slots.inject('conversation.input.overlay', () => ctx.slots.register({
     name: 'conversation.input.overlay',
-    id: 'next-prompt-controller',
+    id: 'prompt-tab-controller',
     order: 30,
     inject: () => ({
       hooks: { nextPromptConfig },
@@ -139,7 +139,7 @@ export function apply(ctx: ClientContextLike, config?: Partial<SyncedNextPromptC
 
   ctx.slots.inject('conversation.input.placeholder', () => ctx.slots.register({
     name: 'conversation.input.placeholder',
-    id: 'next-prompt-ghost',
+    id: 'prompt-tab-ghost',
     order: 20,
     locale: LOCALE_NAMESPACE,
     select: (owner: { readonly sessionId?: string }) => (
@@ -153,7 +153,7 @@ export function apply(ctx: ClientContextLike, config?: Partial<SyncedNextPromptC
 
   ctx.slots.inject('plugins.bundle.config', () => ctx.slots.register({
     name: 'plugins.bundle.config',
-    key: 'dsh-next-prompt',
+    key: 'dsh-prompt-tab',
     locale: LOCALE_NAMESPACE,
     inject: () => ({
       hooks: { nextPromptConfig },
@@ -164,7 +164,7 @@ export function apply(ctx: ClientContextLike, config?: Partial<SyncedNextPromptC
 
   ctx.slots.inject('plugins.row.config', () => ctx.slots.register({
     name: 'plugins.row.config',
-    key: 'dsh-next-prompt#next-prompt',
+    key: 'dsh-prompt-tab#prompt-tab',
     locale: LOCALE_NAMESPACE,
     inject: () => ({
       hooks: { nextPromptConfig },

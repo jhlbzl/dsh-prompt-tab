@@ -14,7 +14,7 @@ import {
   type HostSessionsServiceLike,
 } from './host/predictor.ts'
 
-export const name = 'next-prompt'
+export const name = 'prompt-tab'
 
 export const Config = z.object({
   enabled: z.boolean().default(DEFAULT_CONFIG.enabled).volatile(),
@@ -76,7 +76,7 @@ export function apply(ctx: HostContextLike, rawConfig?: Record<string, VolatileR
 
   ctx.effect(() => () => {
     predictor.clearCache()
-  }, 'dsh-next-prompt: clear cache on unload')
+  }, 'dsh-prompt-tab: clear cache on unload')
 
   ctx.inject(['connection', 'sessions', 'llm'], (subCtx) => {
     const fetchReg = subCtx.connection?.fetch?.register?.bind(subCtx.connection.fetch)
@@ -85,7 +85,7 @@ export function apply(ctx: HostContextLike, rawConfig?: Record<string, VolatileR
     if (!fetchReg || !sessions || !llm) return
 
     subCtx.effect(() => fetchReg({
-      path: '/api/dsh-next-prompt/predict',
+      path: '/api/dsh-prompt-tab/predict',
       methods: ['POST'],
       requestBody: 'buffered',
       fetch: async (request: Request) => {
@@ -114,20 +114,20 @@ export function apply(ctx: HostContextLike, rawConfig?: Record<string, VolatileR
         })
         return jsonResponse(res)
       },
-    }), 'dsh-next-prompt: predict route')
+    }), 'dsh-prompt-tab: predict route')
 
     subCtx.effect(() => fetchReg({
-      path: '/api/dsh-next-prompt/models',
+      path: '/api/dsh-prompt-tab/models',
       methods: ['POST'],
       requestBody: 'buffered',
       fetch: async () => {
         const models = await predictor.listModels(llm)
         return jsonResponse({ ok: true, models })
       },
-    }), 'dsh-next-prompt: models route')
+    }), 'dsh-prompt-tab: models route')
 
     subCtx.effect(() => fetchReg({
-      path: '/api/dsh-next-prompt/clear-cache',
+      path: '/api/dsh-prompt-tab/clear-cache',
       methods: ['POST'],
       requestBody: 'buffered',
       fetch: async (request: Request) => {
@@ -143,6 +143,6 @@ export function apply(ctx: HostContextLike, rawConfig?: Record<string, VolatileR
         const cleared = predictor.clearCache(sessionId)
         return jsonResponse({ ok: true, cleared })
       },
-    }), 'dsh-next-prompt: clear-cache route')
+    }), 'dsh-prompt-tab: clear-cache route')
   })
 }

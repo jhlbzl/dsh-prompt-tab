@@ -8,7 +8,7 @@ import { buildConversationExcerpt, compactExcerptText, detectLanguage } from '..
 import { buildPredictionPrompt, cleanPrediction } from '../src/host/prompt-builder.ts'
 import { NextPromptPredictor, selectFastReasoningControls, type HostLlmServiceLike, type HostSessionsServiceLike } from '../src/host/predictor.ts'
 
-describe('dsh-next-prompt — Config, Context Slicer, Prompt Builder & Predictor', () => {
+describe('dsh-prompt-tab — Config, Context Slicer, Prompt Builder & Predictor', () => {
   it('validates config defaults, bounds, and model route parsing', () => {
     assert.deepEqual(parseModelRoute('workbuddy/deepseek-v4.1-flash'), {
       provider: 'workbuddy',
@@ -308,7 +308,7 @@ describe('dsh-next-prompt — Config, Context Slicer, Prompt Builder & Predictor
 
     assert.equal(configFormsInjected, true)
     assert.equal(localeInjected, true)
-    assert.deepEqual(registeredLocales, ['nextPrompt:zh', 'nextPrompt:en'])
+    assert.deepEqual(registeredLocales, ['promptTab:zh', 'promptTab:en'])
     assert.deepEqual(registered, [
       'conversation.input.overlay',
       'conversation.input.placeholder',
@@ -373,9 +373,9 @@ describe('dsh-next-prompt — Config, Context Slicer, Prompt Builder & Predictor
 
     hostMod.apply(makeHostProxy() as never, {})
     assert.deepEqual(routes, [
-      '/api/dsh-next-prompt/predict',
-      '/api/dsh-next-prompt/models',
-      '/api/dsh-next-prompt/clear-cache',
+      '/api/dsh-prompt-tab/predict',
+      '/api/dsh-prompt-tab/models',
+      '/api/dsh-prompt-tab/clear-cache',
     ])
   })
 })
