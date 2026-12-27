@@ -1,47 +1,48 @@
 export const NEXT_PROMPT_STYLES = `
-[data-composer-placeholder]:has([data-dsh-next-prompt]) {
-  display: flex;
-  align-items: center;
-  overflow: hidden;
+[data-input-scroll] > :has(> [data-composer-placeholder] [data-dsh-next-prompt="ready"]) {
+  display: grid;
 }
-[data-composer-placeholder]:has([data-dsh-next-prompt="multi"]) {
-  inset: 2px 8px auto 14px;
-  white-space: normal;
-  align-items: flex-start;
+[data-input-scroll] > :has(> [data-composer-placeholder] [data-dsh-next-prompt="ready"]) > [contenteditable],
+[data-input-scroll] > :has(> [data-composer-placeholder] [data-dsh-next-prompt="ready"]) > [data-composer-placeholder] {
+  grid-area: 1 / 1;
+}
+[data-input-scroll] [data-composer-placeholder]:has([data-dsh-next-prompt="ready"]) {
+  position: static;
+  inset: auto;
+  display: block;
+  box-sizing: border-box;
+  padding: 4px 8px 8px 14px;
+  white-space: pre-wrap;
+  word-break: break-word;
+  overflow-wrap: anywhere;
+  overflow: visible;
+  text-overflow: clip;
+  -webkit-line-clamp: unset;
+  line-clamp: unset;
+  font-size: inherit;
+  line-height: inherit;
+}
+[data-input-scroll] > :has(> [contenteditable][data-composer-composing]) > [data-composer-placeholder] {
+  position: absolute;
+  visibility: hidden;
 }
 .dsh-np-ghost {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  width: 100%;
-  min-width: 0;
-}
-.dsh-np-text {
-  flex: 1 1 auto;
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  display: inline;
   color: var(--dsw-alias-label-caption);
   opacity: 0.92;
 }
-.dsh-np-text-multi {
-  white-space: normal;
-  display: -webkit-box;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
-  font-size: 12.5px;
-  line-height: 16px;
-  word-break: break-word;
+.dsh-np-text {
+  display: inline;
 }
 .dsh-np-loading {
   font-style: italic;
-  opacity: 0.68;
+  opacity: 0.72;
 }
 .dsh-np-badge {
-  flex: none;
   display: inline-flex;
   align-items: center;
+  vertical-align: 1px;
+  margin-left: 7px;
   padding: 0 6px;
   height: 18px;
   border-radius: 5px;
@@ -52,6 +53,7 @@ export const NEXT_PROMPT_STYLES = `
   line-height: 1;
   font-weight: 500;
   letter-spacing: 0.01em;
+  white-space: nowrap;
 }
 .dsh-np-settings,
 .dsh-np-settings * {

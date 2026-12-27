@@ -8,7 +8,7 @@ A lightweight, context-aware **next-prompt ghost-text** plugin for **DeepSeek Ha
 
 - **Ultra-lean footprint**: Client bundle `~32 KB` (`24 KB` npm tarball), only 7 focused settings, zero session-log writes, zero DSH core edits, and zero credential access.
 - **Two switchable prompt styles (`Alt+S`)**:
-  - **Complete (default)**: 1–3 tight sentences adding clear goal, file/scope boundary, and verification criteria (renders cleanly up to 2 compact lines inside the composer without shifting layout).
+  - **Complete (default)**: 1–3 tight sentences adding clear goal, file/scope boundary, and verification criteria (wraps cleanly across multiple lines inside the composer so you can read the full suggestion before pressing `Tab` with zero layout jump).
   - **Concise (1 line)**: Short, direct single-sentence follow-up.
 - **Fast, low-cost inference**:
   - Pick a dedicated lightweight model (e.g. Flash) in Settings, or leave empty to follow the active session model.

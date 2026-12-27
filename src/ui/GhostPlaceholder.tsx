@@ -35,7 +35,6 @@ export interface GhostPlaceholderProps {
 }
 
 const FALLBACK_T = createFallbackTranslator()
-const MULTILINE_THRESHOLD = 36
 
 function isTriggerMenuOpen(): boolean {
   if (typeof document === 'undefined') return false
@@ -178,8 +177,17 @@ export function PromptController(props: PromptControllerProps) {
       }
     }
 
+    const onCompositionStart = () => {
+      const cur = stateRef.current
+      if (isFocusInsideComposer()) store.dismiss(cur.sessionId)
+    }
+
     document.addEventListener('keydown', onKeyDown, true)
-    return () => document.removeEventListener('keydown', onKeyDown, true)
+    document.addEventListener('compositionstart', onCompositionStart, true)
+    return () => {
+      document.removeEventListener('keydown', onKeyDown, true)
+      document.removeEventListener('compositionstart', onCompositionStart, true)
+    }
   }, [store])
 
   return null
@@ -206,16 +214,13 @@ export function GhostPlaceholder(props: GhostPlaceholderProps) {
   }, [sessionId])
 
   if (config.enabled && entry.suggestion !== null && !entry.dismissed) {
-    const multi = entry.suggestion.length > MULTILINE_THRESHOLD
     return (
       <span
         ref={anchorRef}
         className="dsh-np-ghost"
-        data-dsh-next-prompt={multi ? 'multi' : 'single'}
+        data-dsh-next-prompt="ready"
       >
-        <span className={multi ? 'dsh-np-text dsh-np-text-multi' : 'dsh-np-text'}>
-          {entry.suggestion}
-        </span>
+        <span className="dsh-np-text">{entry.suggestion}</span>
         {config.showBadge && (
           <span className="dsh-np-badge">
             {entry.style === 'complete' ? t('ghost.badgeComplete') : t('ghost.badgeConcise')}
@@ -227,7 +232,7 @@ export function GhostPlaceholder(props: GhostPlaceholderProps) {
 
   if (config.enabled && entry.status === 'loading' && entry.manualLoading) {
     return (
-      <span ref={anchorRef} className="dsh-np-ghost" data-dsh-next-prompt="single">
+      <span ref={anchorRef} className="dsh-np-ghost" data-dsh-next-prompt="status">
         <span className="dsh-np-text dsh-np-loading">{t('ghost.loading')}</span>
       </span>
     )
@@ -235,7 +240,7 @@ export function GhostPlaceholder(props: GhostPlaceholderProps) {
 
   if (config.enabled && entry.notice !== null && !entry.dismissed) {
     return (
-      <span ref={anchorRef} className="dsh-np-ghost" data-dsh-next-prompt="single">
+      <span ref={anchorRef} className="dsh-np-ghost" data-dsh-next-prompt="status">
         <span className="dsh-np-text dsh-np-loading">{t(noticeKeyOf(entry.notice))}</span>
       </span>
     )
