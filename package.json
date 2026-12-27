@@ -4,6 +4,14 @@
   "description": "Lightweight context-aware next-prompt ghost text and Tab completion for DeepSeek Harness.",
   "author": "lianmengmu697-source",
   "license": "MIT",
+  "homepage": "https://github.com/lianmengmu697-source/dsh-next-prompt#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/lianmengmu697-source/dsh-next-prompt.git"
+  },
+  "bugs": {
+    "url": "https://github.com/lianmengmu697-source/dsh-next-prompt/issues"
+  },
   "keywords": [
     "deepseek-harness",
     "dsh",
@@ -33,6 +41,8 @@
     "cordis.patch.yml",
     "icon.svg",
     "README.md",
+    "README_EN.md",
+    "CHANGELOG.md",
     "LICENSE"
   ],
   "dsh": {
@@ -44,6 +54,7 @@
       "platform": "web",
       "immediately": true,
       "inject": [
+        "@deepseek-ai/dsh-client-locale",
         "@deepseek-ai/dsh-client-ui-conversation",
         "@deepseek-ai/dsh-client-ui-plugin-manager",
         "@deepseek-ai/dsh-client-ui-settings"

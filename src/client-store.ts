@@ -1,5 +1,7 @@
 import type { PromptStyle } from './config.ts'
 
+export type NoticeCode = 'empty-session' | 'no-model' | 'failed'
+
 export interface SessionPrediction {
   readonly status: 'idle' | 'loading' | 'ready'
   readonly suggestion: string | null
@@ -8,6 +10,7 @@ export interface SessionPrediction {
   readonly latencyMs: number
   readonly manualLoading: boolean
   readonly dismissed: boolean
+  readonly notice: NoticeCode | null
 }
 
 export const EMPTY_PREDICTION: SessionPrediction = Object.freeze({
@@ -18,6 +21,7 @@ export const EMPTY_PREDICTION: SessionPrediction = Object.freeze({
   latencyMs: 0,
   manualLoading: false,
   dismissed: false,
+  notice: null,
 })
 
 interface PredictApiResponse {
@@ -26,11 +30,21 @@ interface PredictApiResponse {
   readonly style?: PromptStyle
   readonly model?: string | null
   readonly latencyMs?: number
+  readonly reason?: string
+}
+
+const NOTICE_TTL_MS = 2600
+
+function mapReasonToNotice(reason: string | undefined): NoticeCode {
+  if (reason === 'empty-session' || reason === 'session-not-found') return 'empty-session'
+  if (reason === 'no-model-route') return 'no-model'
+  return 'failed'
 }
 
 export class PredictionStore {
   private readonly entries = new Map<string, SessionPrediction>()
   private readonly controllers = new Map<string, AbortController>()
+  private readonly noticeTimers = new Map<string, ReturnType<typeof setTimeout>>()
   private readonly styleOverrides = new Map<string, PromptStyle>()
   private readonly listeners = new Set<() => void>()
 
@@ -43,6 +57,27 @@ export class PredictionStore {
 
   private emit(): void {
     for (const listener of this.listeners) listener()
+  }
+
+  private clearNoticeTimer(sessionId: string): void {
+    const timer = this.noticeTimers.get(sessionId)
+    if (timer !== undefined) {
+      clearTimeout(timer)
+      this.noticeTimers.delete(sessionId)
+    }
+  }
+
+  private scheduleNoticeClear(sessionId: string): void {
+    this.clearNoticeTimer(sessionId)
+    const timer = setTimeout(() => {
+      this.noticeTimers.delete(sessionId)
+      const cur = this.entries.get(sessionId)
+      if (cur !== undefined && cur.notice !== null) {
+        this.entries.set(sessionId, { ...cur, notice: null })
+        this.emit()
+      }
+    }, NOTICE_TTL_MS)
+    this.noticeTimers.set(sessionId, timer)
   }
 
   get(sessionId: string): SessionPrediction {
@@ -70,21 +105,25 @@ export class PredictionStore {
 
   dismiss(sessionId: string): void {
     this.abort(sessionId)
+    this.clearNoticeTimer(sessionId)
     const prev = this.entries.get(sessionId)
-    if (prev === undefined || (prev.suggestion === null && prev.status === 'idle')) return
+    if (prev === undefined || (prev.suggestion === null && prev.status === 'idle' && prev.notice === null)) return
     this.entries.set(sessionId, {
       ...prev,
       status: 'idle',
       suggestion: null,
       manualLoading: false,
       dismissed: true,
+      notice: null,
     })
     this.emit()
   }
 
   clearAll(): void {
     for (const ctrl of this.controllers.values()) ctrl.abort()
+    for (const timer of this.noticeTimers.values()) clearTimeout(timer)
     this.controllers.clear()
+    this.noticeTimers.clear()
     this.entries.clear()
     this.styleOverrides.clear()
     this.emit()
@@ -97,16 +136,19 @@ export class PredictionStore {
   ): Promise<void> {
     if (!sessionId) return
     this.abort(sessionId)
+    this.clearNoticeTimer(sessionId)
     const controller = new AbortController()
     this.controllers.set(sessionId, controller)
+    const isManual = Boolean(options.manual)
 
     const prev = this.get(sessionId)
     this.entries.set(sessionId, {
       ...prev,
       status: 'loading',
       style,
-      manualLoading: Boolean(options.manual),
+      manualLoading: isManual,
       dismissed: false,
+      notice: null,
     })
     this.emit()
 
@@ -127,10 +169,9 @@ export class PredictionStore {
       }
       if (controller.signal.aborted) return
       if (!resp.ok) {
-        this.entries.set(sessionId, {
-          ...EMPTY_PREDICTION,
-          style,
-        })
+        const notice: NoticeCode | null = isManual ? 'failed' : null
+        this.entries.set(sessionId, { ...EMPTY_PREDICTION, style, notice })
+        if (notice !== null) this.scheduleNoticeClear(sessionId)
         this.emit()
         return
       }
@@ -139,6 +180,8 @@ export class PredictionStore {
       const suggestion = typeof data.suggestion === 'string' && data.suggestion.trim() !== ''
         ? data.suggestion.trim()
         : null
+      const notice: NoticeCode | null =
+        suggestion === null && isManual ? mapReasonToNotice(data.reason) : null
       this.entries.set(sessionId, {
         status: suggestion !== null ? 'ready' : 'idle',
         suggestion,
@@ -147,14 +190,15 @@ export class PredictionStore {
         latencyMs: typeof data.latencyMs === 'number' ? data.latencyMs : 0,
         manualLoading: false,
         dismissed: false,
+        notice,
       })
+      if (notice !== null) this.scheduleNoticeClear(sessionId)
       this.emit()
     } catch {
       if (controller.signal.aborted) return
-      this.entries.set(sessionId, {
-        ...EMPTY_PREDICTION,
-        style,
-      })
+      const notice: NoticeCode | null = isManual ? 'failed' : null
+      this.entries.set(sessionId, { ...EMPTY_PREDICTION, style, notice })
+      if (notice !== null) this.scheduleNoticeClear(sessionId)
       this.emit()
     } finally {
       if (this.controllers.get(sessionId) === controller) {

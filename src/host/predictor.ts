@@ -10,6 +10,10 @@ export interface HostLlmModelInfo {
   readonly id: string
   readonly name?: string
   readonly reasoning?: {
+    /** DSH 0.4+ ordered from least to greatest reasoning effort. */
+    readonly efforts?: readonly { readonly id: string; readonly name?: string }[]
+    readonly defaultEffort?: string
+    /** Legacy compatibility shape. */
     readonly supportedEfforts?: readonly string[]
     readonly canDisableThinking?: boolean
   }
@@ -72,8 +76,10 @@ interface CacheEntry {
   readonly createdAt: number
 }
 
-const REQUEST_TIMEOUT_MS = 10_000
+const REQUEST_TIMEOUT_MS = 15_000
 const MAX_CACHE_ENTRIES = 64
+const REASONING_OUTPUT_FLOOR = 1024
+const ZERO_THINKING_EFFORTS = new Set(['none', 'off', 'disabled', 'no', '0'])
 
 export function selectFastReasoningControls(
   controls: Record<string, unknown>,
@@ -81,13 +87,54 @@ export function selectFastReasoningControls(
 ): Record<string, unknown> {
   const reasoning = modelInfo?.reasoning
   if (!reasoning) return controls
-  const supported = Array.isArray(reasoning.supportedEfforts) ? reasoning.supportedEfforts : []
-  for (const preferred of ['none', 'off', 'minimal', 'low']) {
-    if (supported.includes(preferred)) {
-      return { ...controls, reasoningEffort: preferred }
+
+  const effortIds: string[] = []
+  if (Array.isArray(reasoning.efforts)) {
+    for (const item of reasoning.efforts) {
+      if (item && typeof item.id === 'string' && item.id.length > 0) {
+        effortIds.push(item.id)
+      }
     }
   }
-  return controls
+  if (effortIds.length === 0 && Array.isArray(reasoning.supportedEfforts)) {
+    for (const id of reasoning.supportedEfforts) {
+      if (typeof id === 'string' && id.length > 0) effortIds.push(id)
+    }
+  }
+
+  let selectedEffort: string | undefined
+  for (const id of effortIds) {
+    if (ZERO_THINKING_EFFORTS.has(id.toLowerCase())) {
+      selectedEffort = id
+      break
+    }
+  }
+  if (selectedEffort === undefined) {
+    for (const preferred of ['minimal', 'low']) {
+      const hit = effortIds.find(id => id.toLowerCase() === preferred)
+      if (hit !== undefined) {
+        selectedEffort = hit
+        break
+      }
+    }
+  }
+  if (selectedEffort === undefined && effortIds.length > 0) {
+    // DSH contract: `reasoning.efforts` is ordered from least to greatest effort.
+    selectedEffort = effortIds[0]
+  }
+
+  const thinkingOff = selectedEffort !== undefined && ZERO_THINKING_EFFORTS.has(selectedEffort.toLowerCase())
+  const next: Record<string, unknown> = selectedEffort !== undefined
+    ? { ...controls, reasoningEffort: selectedEffort }
+    : { ...controls }
+
+  if (!thinkingOff) {
+    const curMax = typeof next.maxTokens === 'number' && Number.isFinite(next.maxTokens) ? next.maxTokens : 0
+    if (curMax < REASONING_OUTPUT_FLOOR) {
+      next.maxTokens = REASONING_OUTPUT_FLOOR
+    }
+  }
+  return next
 }
 
 export class NextPromptPredictor {
@@ -203,6 +250,7 @@ export class NextPromptPredictor {
 
     const routeKey = `${route.provider}/${route.model}`
     const cacheKey = `${input.sessionId}|${excerpt.lastSeq}|${style}|${routeKey}`
+    const previousCached = this.cache.get(cacheKey)?.suggestion
 
     if (!input.force) {
       const cached = this.cacheGet(cacheKey)
@@ -230,7 +278,7 @@ export class NextPromptPredictor {
       }
 
       try {
-        const prompt = buildPredictionPrompt(excerpt, style)
+        const prompt = buildPredictionPrompt(excerpt, style, input.force ? previousCached : undefined)
         const call = await input.llm.prepareCall(
           {
             provider: route.provider,

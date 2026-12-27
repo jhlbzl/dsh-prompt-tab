@@ -1,6 +1,7 @@
 import { useEffect, useRef, useSyncExternalStore } from 'react'
 import type { NextPromptConfig } from '../config.ts'
-import type { PredictionStore } from '../client-store.ts'
+import type { NoticeCode, PredictionStore } from '../client-store.ts'
+import { createFallbackTranslator, type TranslateFn } from './i18n.ts'
 
 export interface InputActionsLike {
   captureInsertion?: () => unknown
@@ -30,7 +31,11 @@ export interface GhostPlaceholderProps {
   readonly sessionId: string
   readonly useNextPromptConfig: <T>(selector: (config: NextPromptConfig) => T) => T
   readonly store: PredictionStore
+  readonly t?: TranslateFn
 }
+
+const FALLBACK_T = createFallbackTranslator()
+const MULTILINE_THRESHOLD = 36
 
 function isTriggerMenuOpen(): boolean {
   if (typeof document === 'undefined') return false
@@ -44,6 +49,17 @@ function isFocusInsideComposer(): boolean {
   const active = document.activeElement
   if (!(active instanceof Element)) return false
   return active.closest('[data-composer-card]') !== null
+}
+
+function matchesAltKey(event: KeyboardEvent, code: string, keyChar: string): boolean {
+  if (!event.altKey || event.ctrlKey || event.metaKey) return false
+  return event.code === code || event.key.toLowerCase() === keyChar
+}
+
+function noticeKeyOf(code: NoticeCode): string {
+  if (code === 'empty-session') return 'ghost.emptySession'
+  if (code === 'no-model') return 'ghost.noModel'
+  return 'ghost.failed'
 }
 
 export function PromptController(props: PromptControllerProps) {
@@ -137,7 +153,7 @@ export function PromptController(props: PromptControllerProps) {
 
       if (event.key === 'Escape' && !event.altKey && !event.ctrlKey && !event.metaKey) {
         const entry = store.get(cur.sessionId)
-        if (entry.suggestion !== null && !entry.dismissed) {
+        if ((entry.suggestion !== null || entry.notice !== null) && !entry.dismissed) {
           event.preventDefault()
           store.dismiss(cur.sessionId)
         }
@@ -146,7 +162,7 @@ export function PromptController(props: PromptControllerProps) {
 
       if (!cur.config.hotkeysEnabled) return
 
-      if (event.altKey && !event.ctrlKey && !event.metaKey && event.key.toLowerCase() === 'p') {
+      if (matchesAltKey(event, 'KeyP', 'p')) {
         event.preventDefault()
         event.stopPropagation()
         const style = store.getEffectiveStyle(cur.sessionId, cur.config.style)
@@ -154,7 +170,7 @@ export function PromptController(props: PromptControllerProps) {
         return
       }
 
-      if (event.altKey && !event.ctrlKey && !event.metaKey && event.key.toLowerCase() === 's') {
+      if (matchesAltKey(event, 'KeyS', 's')) {
         event.preventDefault()
         event.stopPropagation()
         const nextStyle = store.toggleStyle(cur.sessionId, cur.config.style)
@@ -170,7 +186,7 @@ export function PromptController(props: PromptControllerProps) {
 }
 
 export function GhostPlaceholder(props: GhostPlaceholderProps) {
-  const { sessionId, useNextPromptConfig, store } = props
+  const { sessionId, useNextPromptConfig, store, t = FALLBACK_T } = props
   const config = useNextPromptConfig(c => c)
   const entry = useSyncExternalStore(
     store.subscribe,
@@ -190,12 +206,19 @@ export function GhostPlaceholder(props: GhostPlaceholderProps) {
   }, [sessionId])
 
   if (config.enabled && entry.suggestion !== null && !entry.dismissed) {
+    const multi = entry.suggestion.length > MULTILINE_THRESHOLD
     return (
-      <span ref={anchorRef} className="dsh-np-ghost" data-dsh-next-prompt="true">
-        <span className="dsh-np-text">{entry.suggestion}</span>
+      <span
+        ref={anchorRef}
+        className="dsh-np-ghost"
+        data-dsh-next-prompt={multi ? 'multi' : 'single'}
+      >
+        <span className={multi ? 'dsh-np-text dsh-np-text-multi' : 'dsh-np-text'}>
+          {entry.suggestion}
+        </span>
         {config.showBadge && (
           <span className="dsh-np-badge">
-            Tab · {entry.style === 'complete' ? '完整' : '精简'}
+            {entry.style === 'complete' ? t('ghost.badgeComplete') : t('ghost.badgeConcise')}
           </span>
         )}
       </span>
@@ -204,12 +227,20 @@ export function GhostPlaceholder(props: GhostPlaceholderProps) {
 
   if (config.enabled && entry.status === 'loading' && entry.manualLoading) {
     return (
-      <span ref={anchorRef} className="dsh-np-ghost" data-dsh-next-prompt="true">
-        <span className="dsh-np-text dsh-np-loading">正在根据上下文推断下一句提示…</span>
+      <span ref={anchorRef} className="dsh-np-ghost" data-dsh-next-prompt="single">
+        <span className="dsh-np-text dsh-np-loading">{t('ghost.loading')}</span>
       </span>
     )
   }
 
-  const fallback = nativePlaceholderRef.current || '发消息或创建任务，/ 调用指令，@ 文件或对话'
+  if (config.enabled && entry.notice !== null && !entry.dismissed) {
+    return (
+      <span ref={anchorRef} className="dsh-np-ghost" data-dsh-next-prompt="single">
+        <span className="dsh-np-text dsh-np-loading">{t(noticeKeyOf(entry.notice))}</span>
+      </span>
+    )
+  }
+
+  const fallback = nativePlaceholderRef.current || t('ghost.fallback')
   return <span ref={anchorRef}>{fallback}</span>
 }

@@ -4,6 +4,11 @@ export const NEXT_PROMPT_STYLES = `
   align-items: center;
   overflow: hidden;
 }
+[data-composer-placeholder]:has([data-dsh-next-prompt="multi"]) {
+  inset: 2px 8px auto 14px;
+  white-space: normal;
+  align-items: flex-start;
+}
 .dsh-np-ghost {
   display: flex;
   align-items: center;
@@ -19,6 +24,15 @@ export const NEXT_PROMPT_STYLES = `
   white-space: nowrap;
   color: var(--dsw-alias-label-caption);
   opacity: 0.92;
+}
+.dsh-np-text-multi {
+  white-space: normal;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  font-size: 12.5px;
+  line-height: 16px;
+  word-break: break-word;
 }
 .dsh-np-loading {
   font-style: italic;

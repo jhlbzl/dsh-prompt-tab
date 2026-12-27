@@ -6,6 +6,7 @@ import {
 } from './config.ts'
 import { PredictionStore } from './client-store.ts'
 import { GhostPlaceholder, PromptController } from './ui/GhostPlaceholder.tsx'
+import { EN_MESSAGES, LOCALE_NAMESPACE, ZH_MESSAGES } from './ui/i18n.ts'
 import { SettingsPanel, type SharedConfigFormLike } from './ui/SettingsPanel.tsx'
 import { NEXT_PROMPT_STYLES } from './ui/styles.ts'
 
@@ -24,6 +25,9 @@ interface ClientContextLike {
   readonly slots: {
     inject(slotName: string, setup: () => () => void): () => void
     register(entry: Record<string, unknown>, component: unknown): () => void
+  }
+  readonly locale?: {
+    register(namespace: string, lang: string, dict: Readonly<Record<string, string>>): () => void
   }
   readonly configForms?: {
     get(rowId: string): SharedConfigFormLike | undefined
@@ -89,6 +93,19 @@ export function apply(ctx: ClientContextLike, config?: Partial<SyncedNextPromptC
     },
   }
   if (typeof ctx.inject === 'function') {
+    ctx.inject(['locale'], (subCtx) => {
+      const loc = subCtx.locale
+      if (loc === undefined || typeof loc.register !== 'function') return
+      subCtx.effect(() => {
+        const offZh = loc.register(LOCALE_NAMESPACE, 'zh', ZH_MESSAGES)
+        const offEn = loc.register(LOCALE_NAMESPACE, 'en', EN_MESSAGES)
+        return () => {
+          offZh()
+          offEn()
+        }
+      }, 'dsh-next-prompt: locale dictionaries')
+    })
+
     ctx.inject(['configForms'], (subCtx) => {
       const service = subCtx.configForms
       if (service === undefined || typeof service.get !== 'function') return
@@ -124,6 +141,7 @@ export function apply(ctx: ClientContextLike, config?: Partial<SyncedNextPromptC
     name: 'conversation.input.placeholder',
     id: 'next-prompt-ghost',
     order: 20,
+    locale: LOCALE_NAMESPACE,
     select: (owner: { readonly sessionId?: string }) => (
       nextPromptConfig.getSnapshot().enabled && owner?.sessionId ? owner.sessionId : null
     ),
@@ -136,6 +154,7 @@ export function apply(ctx: ClientContextLike, config?: Partial<SyncedNextPromptC
   ctx.slots.inject('plugins.bundle.config', () => ctx.slots.register({
     name: 'plugins.bundle.config',
     key: 'dsh-next-prompt',
+    locale: LOCALE_NAMESPACE,
     inject: () => ({
       hooks: { nextPromptConfig },
       sharedFormRef,
@@ -146,6 +165,7 @@ export function apply(ctx: ClientContextLike, config?: Partial<SyncedNextPromptC
   ctx.slots.inject('plugins.row.config', () => ctx.slots.register({
     name: 'plugins.row.config',
     key: 'dsh-next-prompt#next-prompt',
+    locale: LOCALE_NAMESPACE,
     inject: () => ({
       hooks: { nextPromptConfig },
       sharedFormRef,

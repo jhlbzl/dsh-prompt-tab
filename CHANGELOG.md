@@ -1,0 +1,12 @@
+# Changelog
+
+All notable changes to `dsh-next-prompt` will be documented in this file.
+
+## [0.1.0] - 2026-12-27
+
+### Added
+- Inline next-prompt ghost text in DSH's native `conversation.input.placeholder` slot with `Tab` completion (single-step `Ctrl+Z` undo, never auto-sends).
+- Switchable **Complete** (boundary-complete 1–3 sentences) and **Concise** (1 sentence) prompt styles via Settings or `Alt+S`, with compact 2-line ghost rendering inside the docked composer floor.
+- Dedicated lightweight auxiliary model selector in Settings with parallel provider discovery and on-demand refresh, plus automatic reasoning-effort lowering (`efforts[0]` / `none` / `off` / `minimal` / `low`) and safe output headroom for thinking-only models.
+- Switchable `auto` (predict once per completed turn) and `manual` (`Alt+P`) modes, in-memory 64-entry LRU cache, fresh-angle regeneration on repeat `Alt+P`, and brief non-intrusive inline feedback on manual errors.
+- Cross-platform hotkey matching (`event.code`), native Chinese & English UI dictionaries, and strict Cordis Proxy + bundle-size unit test coverage (`lib/client.js` ~32 KB, `< 35 KB` budget).

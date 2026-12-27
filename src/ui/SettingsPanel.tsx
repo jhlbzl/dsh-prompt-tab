@@ -9,6 +9,7 @@ import {
   type TriggerMode,
 } from '../config.ts'
 import type { PredictionStore } from '../client-store.ts'
+import { createFallbackTranslator, type TranslateFn } from './i18n.ts'
 
 export interface ConfigFormSnapshotLike {
   readonly status: 'loading' | 'ready' | 'unavailable'
@@ -51,8 +52,10 @@ export interface SettingsPanelProps {
   readonly sharedFormRef?: SharedFormRef
   readonly useNextPromptConfig: <T>(selector: (config: NextPromptConfig) => T) => T
   readonly store: PredictionStore
+  readonly t?: TranslateFn
 }
 
+const FALLBACK_T = createFallbackTranslator()
 const NOOP_SUBSCRIBE = () => () => {}
 const ABSENT_FORM_SNAPSHOT: ConfigFormSnapshotLike = Object.freeze({
   status: 'unavailable',
@@ -75,7 +78,7 @@ async function postHostApi(path: string, body = '{}'): Promise<Response> {
 }
 
 export function SettingsPanel(props: SettingsPanelProps) {
-  const { view = 'page', form: directForm, sharedFormRef, useNextPromptConfig, store } = props
+  const { view = 'page', form: directForm, sharedFormRef, useNextPromptConfig, store, t = FALLBACK_T } = props
   const syncedConfig = useNextPromptConfig(c => c)
 
   const sharedForm = useSyncExternalStore(
@@ -104,8 +107,9 @@ export function SettingsPanel(props: SettingsPanelProps) {
 
   const [models, setModels] = useState<ModelOption[]>([])
   const [modelsState, setModelsState] = useState<'loading' | 'ready' | 'error'>('loading')
-  const [modelsHint, setModelsHint] = useState<string>('')
-  const [statusMsg, setStatusMsg] = useState<string>('')
+  const [modelsHintKey, setModelsHintKey] = useState<string>('')
+  const [modelsHttpCode, setModelsHttpCode] = useState<number | null>(null)
+  const [statusKey, setStatusKey] = useState<string>('')
   const saveTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
   const pendingPatchRef = useRef<Partial<NextPromptConfig>>({})
 
@@ -117,24 +121,24 @@ export function SettingsPanel(props: SettingsPanelProps) {
 
   const loadModels = useCallback(async () => {
     setModelsState('loading')
-    setModelsHint('')
+    setModelsHintKey('')
+    setModelsHttpCode(null)
     try {
       const resp = await postHostApi('api/dsh-next-prompt/models')
       if (!resp.ok) {
         setModelsState('error')
-        setModelsHint(`模型列表读取失败 (HTTP ${resp.status})`)
+        setModelsHintKey('model.error')
+        setModelsHttpCode(resp.status)
         return
       }
       const data = (await resp.json()) as { ok?: boolean; models?: ModelOption[] }
       const list = Array.isArray(data?.models) ? data.models : []
       setModels(list)
       setModelsState('ready')
-      if (list.length === 0) {
-        setModelsHint('未检测到已启用的模型，请检查模型供应商或点击刷新。')
-      }
+      if (list.length === 0) setModelsHintKey('model.empty')
     } catch {
       setModelsState('error')
-      setModelsHint('模型列表读取失败，请点击刷新重试。')
+      setModelsHintKey('model.error')
     }
   }, [])
 
@@ -170,10 +174,10 @@ export function SettingsPanel(props: SettingsPanelProps) {
       } else if (sharedForm !== undefined) {
         ok = await sharedForm.mutate(ops)
       }
-      setStatusMsg(ok ? '已自动保存' : '保存被拒绝，已回退')
+      setStatusKey(ok ? 'status.saved' : 'status.rejected')
       if (!ok) setDraft(saved)
     } catch {
-      setStatusMsg('保存失败')
+      setStatusKey('status.saveFailed')
       setDraft(saved)
     }
   }, [directForm, sharedForm, saved])
@@ -202,45 +206,55 @@ export function SettingsPanel(props: SettingsPanelProps) {
   const handleClearCache = useCallback(() => {
     store.clearAll()
     void postHostApi('api/dsh-next-prompt/clear-cache')
-      .then(r => setStatusMsg(r.ok ? '内存缓存已清空' : '本地状态已清空'))
-      .catch(() => setStatusMsg('本地状态已清空'))
+      .then(r => setStatusKey(r.ok ? 'status.cacheCleared' : 'status.localCleared'))
+      .catch(() => setStatusKey('status.localCleared'))
   }, [store])
 
   const handleReset = useCallback(() => {
     commit({ ...DEFAULT_CONFIG }, 0)
-    setStatusMsg('已恢复默认设置')
+    setStatusKey('status.reset')
   }, [commit])
 
   if (view === 'summary') {
-    const modeLabel = saved.triggerMode === 'auto' ? '自动' : '仅手动'
-    const styleLabel = saved.style === 'complete' ? '完整版' : '精简版'
+    const key = !saved.enabled
+      ? 'summary.off'
+      : saved.triggerMode === 'auto'
+        ? (saved.style === 'complete' ? 'summary.onAutoComplete' : 'summary.onAutoConcise')
+        : (saved.style === 'complete' ? 'summary.onManualComplete' : 'summary.onManualConcise')
     return (
       <span style={{ color: 'var(--dsw-alias-label-secondary)', fontSize: 12 }}>
-        {saved.enabled ? `已启用 · ${modeLabel} · ${styleLabel}` : '已关闭'}
+        {t(key)}
       </span>
     )
   }
 
   const config = draft
   const selectedRouteMissing = config.modelOverride !== '' && !models.some(m => m.route === config.modelOverride)
+  const modelHintText = modelsHintKey !== ''
+    ? `${t(modelsHintKey)}${modelsHttpCode !== null ? ` (HTTP ${modelsHttpCode})` : ''}`
+    : t('model.hint')
 
   return (
     <div className="dsh-np-settings">
       <div className="dsh-np-head">
         <div>
           <div className="dsh-np-title-row">
-            <h2 className="dsh-np-title">下一句提示</h2>
-            <span className="dsh-np-ver">v0.1.0</span>
+            <h2 className="dsh-np-title">{t('title')}</h2>
+            <span className="dsh-np-ver">{t('version')}</span>
           </div>
           <p className="dsh-np-sub">
-            根据当前会话上下文在空输入框中呈现灰色幽灵提示词，按 <span className="dsh-np-kbd">Tab</span> 填入（绝不自动发送，可 <span className="dsh-np-kbd">Ctrl+Z</span> 撤回）。
+            {t('subtitlePrefix')}
+            <span className="dsh-np-kbd">Tab</span>
+            {t('subtitleMid')}
+            <span className="dsh-np-kbd">Ctrl+Z</span>
+            {t('subtitleSuffix')}
           </p>
         </div>
         <button
           type="button"
           role="switch"
           aria-checked={config.enabled}
-          aria-label="启用下一句提示"
+          aria-label={t('enable.aria')}
           className="dsh-np-switch"
           disabled={readOnly}
           onClick={() => commit({ enabled: !config.enabled })}
@@ -250,13 +264,13 @@ export function SettingsPanel(props: SettingsPanelProps) {
       <div className="dsh-np-card">
         <div className="dsh-np-row">
           <div className="dsh-np-copy">
-            <span className="dsh-np-label">触发方式</span>
-            <span className="dsh-np-hint">自动模式仅在每轮回复结束时预测一次，浏览历史不重复消耗额度。</span>
+            <span className="dsh-np-label">{t('trigger.label')}</span>
+            <span className="dsh-np-hint">{t('trigger.hint')}</span>
           </div>
           <div className="dsh-np-seg">
             {([
-              ['auto', '自动'],
-              ['manual', '仅手动 (Alt+P)'],
+              ['auto', t('trigger.auto')],
+              ['manual', t('trigger.manual')],
             ] as Array<[TriggerMode, string]>).map(([mode, label]) => (
               <button
                 key={mode}
@@ -273,13 +287,13 @@ export function SettingsPanel(props: SettingsPanelProps) {
 
         <div className="dsh-np-row">
           <div className="dsh-np-copy">
-            <span className="dsh-np-label">提示词风格</span>
-            <span className="dsh-np-hint">完整版自动补齐目标、范围与验收标准；聊天中按 Alt+S 可随时切换。</span>
+            <span className="dsh-np-label">{t('style.label')}</span>
+            <span className="dsh-np-hint">{t('style.hint')}</span>
           </div>
           <div className="dsh-np-seg">
             {([
-              ['complete', '完整工程版'],
-              ['concise', '精简 1 句'],
+              ['complete', t('style.complete')],
+              ['concise', t('style.concise')],
             ] as Array<[PromptStyle, string]>).map(([st, label]) => (
               <button
                 key={st}
@@ -296,10 +310,8 @@ export function SettingsPanel(props: SettingsPanelProps) {
 
         <div className="dsh-np-row">
           <div className="dsh-np-copy">
-            <span className="dsh-np-label">预测专用轻量模型</span>
-            <span className="dsh-np-hint">
-              {modelsHint || '推荐指定一个快速低价模型（如 Flash）；留空则跟随当前会话模型。'}
-            </span>
+            <span className="dsh-np-label">{t('model.label')}</span>
+            <span className="dsh-np-hint">{modelHintText}</span>
           </div>
           <div className="dsh-np-model-ctrl">
             <select
@@ -309,7 +321,7 @@ export function SettingsPanel(props: SettingsPanelProps) {
               onChange={e => commit({ modelOverride: e.target.value })}
             >
               <option value="">
-                {modelsState === 'loading' ? '正在读取可用模型…' : '跟随当前会话模型（默认）'}
+                {modelsState === 'loading' ? t('model.loading') : t('model.default')}
               </option>
               {selectedRouteMissing && (
                 <option value={config.modelOverride}>{config.modelOverride}</option>
@@ -326,15 +338,15 @@ export function SettingsPanel(props: SettingsPanelProps) {
               disabled={modelsState === 'loading'}
               onClick={() => { void loadModels() }}
             >
-              {modelsState === 'loading' ? '…' : '刷新'}
+              {modelsState === 'loading' ? '…' : t('model.refresh')}
             </button>
           </div>
         </div>
 
         <div className="dsh-np-row">
           <div className="dsh-np-copy">
-            <span className="dsh-np-label">输入上下文字符上限</span>
-            <span className="dsh-np-hint">仅截取最近几轮精简文本，自动剔除大段代码与二进制附件以节省 Token。</span>
+            <span className="dsh-np-label">{t('chars.label')}</span>
+            <span className="dsh-np-hint">{t('chars.hint')}</span>
           </div>
           <div className="dsh-np-range-wrap">
             <input
@@ -347,20 +359,20 @@ export function SettingsPanel(props: SettingsPanelProps) {
               value={config.maxContextChars}
               onChange={e => commit({ maxContextChars: Number(e.target.value) }, 160)}
             />
-            <span className="dsh-np-val">{config.maxContextChars} 字</span>
+            <span className="dsh-np-val">{config.maxContextChars} {t('chars.unit')}</span>
           </div>
         </div>
 
         <div className="dsh-np-row">
           <div className="dsh-np-copy">
-            <span className="dsh-np-label">显示右侧 Tab 提示标签</span>
-            <span className="dsh-np-hint">在幽灵字最右侧固定显示极淡的「Tab · 完整/精简」角标。</span>
+            <span className="dsh-np-label">{t('badge.label')}</span>
+            <span className="dsh-np-hint">{t('badge.hint')}</span>
           </div>
           <button
             type="button"
             role="switch"
             aria-checked={config.showBadge}
-            aria-label="显示右侧 Tab 提示标签"
+            aria-label={t('badge.aria')}
             className="dsh-np-switch"
             disabled={readOnly}
             onClick={() => commit({ showBadge: !config.showBadge })}
@@ -369,14 +381,14 @@ export function SettingsPanel(props: SettingsPanelProps) {
 
         <div className="dsh-np-row">
           <div className="dsh-np-copy">
-            <span className="dsh-np-label">快捷热键（Alt+P / Alt+S）</span>
-            <span className="dsh-np-hint">空框按 Alt+P 手动预测/换一句，按 Alt+S 切换风格，Esc 隐藏。</span>
+            <span className="dsh-np-label">{t('hotkeys.label')}</span>
+            <span className="dsh-np-hint">{t('hotkeys.hint')}</span>
           </div>
           <button
             type="button"
             role="switch"
             aria-checked={config.hotkeysEnabled}
-            aria-label="启用快捷热键"
+            aria-label={t('hotkeys.aria')}
             className="dsh-np-switch"
             disabled={readOnly}
             onClick={() => commit({ hotkeysEnabled: !config.hotkeysEnabled })}
@@ -387,15 +399,15 @@ export function SettingsPanel(props: SettingsPanelProps) {
       <div className="dsh-np-footer">
         <span className="dsh-np-status">
           {readOnly
-            ? (effectiveSource?.status === 'loading' ? '正在同步配置…' : '当前配置表单为只读状态。')
-            : (statusMsg || '预测结果仅驻留内存，绝不写入会话日志。')}
+            ? (effectiveSource?.status === 'loading' ? t('status.loading') : t('status.readonly'))
+            : (statusKey !== '' ? t(statusKey) : t('status.default'))}
         </span>
         <div className="dsh-np-actions">
           <button type="button" className="dsh-np-btn" onClick={handleClearCache}>
-            清空内存缓存
+            {t('btn.clearCache')}
           </button>
           <button type="button" className="dsh-np-btn" disabled={readOnly} onClick={handleReset}>
-            恢复默认
+            {t('btn.reset')}
           </button>
         </div>
       </div>

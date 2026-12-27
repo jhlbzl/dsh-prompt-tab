@@ -10,8 +10,14 @@ export interface BuiltPrompt {
 export function buildPredictionPrompt(
   excerpt: ConversationExcerpt,
   style: PromptStyle,
+  avoidSuggestion?: string,
 ): BuiltPrompt {
   const isZh = excerpt.language === 'zh'
+  const avoidLine = avoidSuggestion
+    ? (isZh
+        ? `\n\n注意：请给出一个与上一条不同角度的合理下一步建议（避免重复：「${avoidSuggestion}」）。`
+        : `\n\nNote: Suggest a genuinely different plausible next prompt than: "${avoidSuggestion}".`)
+    : ''
 
   if (style === 'concise') {
     const system = isZh
@@ -34,9 +40,9 @@ export function buildPredictionPrompt(
     return {
       system,
       user: isZh
-        ? `以下是当前会话最近几轮摘要：\n\n${excerpt.text}\n\n请直接输出用户下一步最可能发送的 1 句简短提示词：`
-        : `Recent conversation turns:\n\n${excerpt.text}\n\nOutput the single most likely concise next prompt:`,
-      maxTokens: 120,
+        ? `以下是当前会话最近几轮摘要：\n\n${excerpt.text}${avoidLine}\n\n请直接输出用户下一步最可能发送的 1 句简短提示词：`
+        : `Recent conversation turns:\n\n${excerpt.text}${avoidLine}\n\nOutput the single most likely concise next prompt:`,
+      maxTokens: 160,
     }
   }
 
@@ -62,9 +68,9 @@ export function buildPredictionPrompt(
   return {
     system,
     user: isZh
-      ? `以下是当前会话最近几轮摘要：\n\n${excerpt.text}\n\n请直接输出边界完整、可直接发送的下一句提示词：`
-      : `Recent conversation turns:\n\n${excerpt.text}\n\nOutput the single boundary-complete next prompt:`,
-    maxTokens: 240,
+      ? `以下是当前会话最近几轮摘要：\n\n${excerpt.text}${avoidLine}\n\n请直接输出边界完整、可直接发送的下一句提示词：`
+      : `Recent conversation turns:\n\n${excerpt.text}${avoidLine}\n\nOutput the single boundary-complete next prompt:`,
+    maxTokens: 280,
   }
 }
 

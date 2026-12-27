@@ -75,8 +75,10 @@ describe('dsh-next-prompt — Config, Context Slicer, Prompt Builder & Predictor
 
     const concise = buildPredictionPrompt(excerpt, 'concise')
     const complete = buildPredictionPrompt(excerpt, 'complete')
+    const fresh = buildPredictionPrompt(excerpt, 'complete', '旧的建议内容')
     assert.ok(concise.maxTokens < complete.maxTokens)
     assert.ok(complete.system.includes('边界'))
+    assert.ok(fresh.user.includes('旧的建议内容'))
 
     assert.equal(
       cleanPrediction('建议你发送：「帮我为 src/auth.ts 补充单元测试并运行验证」', 'concise'),
@@ -161,6 +163,29 @@ describe('dsh-next-prompt — Config, Context Slicer, Prompt Builder & Predictor
     assert.equal(res3.cached, false)
     assert.equal(llmCalls, 2)
 
+    // DSH 0.4+ LlmModelReasoningInfo shape: `efforts` ordered least -> greatest
+    assert.deepEqual(
+      selectFastReasoningControls(
+        { maxTokens: 160 },
+        { id: 'm-none', reasoning: { efforts: [{ id: 'none' }, { id: 'low' }, { id: 'high' }] } },
+      ),
+      { maxTokens: 160, reasoningEffort: 'none' },
+    )
+    assert.deepEqual(
+      selectFastReasoningControls(
+        { maxTokens: 280 },
+        { id: 'm-think', reasoning: { efforts: [{ id: 'low' }, { id: 'high' }, { id: 'max' }] } },
+      ),
+      { maxTokens: 1024, reasoningEffort: 'low' },
+    )
+    assert.deepEqual(
+      selectFastReasoningControls(
+        { maxTokens: 160 },
+        { id: 'm-plain' },
+      ),
+      { maxTokens: 160 },
+    )
+    // Legacy supportedEfforts shape still works
     assert.deepEqual(
       selectFastReasoningControls({}, { id: 'm', reasoning: { supportedEfforts: ['none', 'low', 'high'] } }),
       { reasoningEffort: 'none' },
@@ -229,6 +254,8 @@ describe('dsh-next-prompt — Config, Context Slicer, Prompt Builder & Predictor
     const allowed = new Set(['effect', 'inject', ...(clientMod.inject ?? [])])
     const registered: string[] = []
     let configFormsInjected = false
+    let localeInjected = false
+    const registeredLocales: string[] = []
 
     const makeProxy = (extra: readonly string[] = []) => {
       const scope = new Set([...allowed, ...extra])
@@ -242,9 +269,16 @@ describe('dsh-next-prompt — Config, Context Slicer, Prompt Builder & Predictor
             return () => {}
           },
         },
+        locale: {
+          register: (ns: string, lang: string) => {
+            registeredLocales.push(`${ns}:${lang}`)
+            return () => {}
+          },
+        },
         configForms: { get: () => undefined },
         inject: (deps: readonly string[], cb: (sub: unknown) => void) => {
           if (deps.includes('configForms')) configFormsInjected = true
+          if (deps.includes('locale')) localeInjected = true
           cb(makeProxy(deps))
         },
       }
@@ -271,6 +305,8 @@ describe('dsh-next-prompt — Config, Context Slicer, Prompt Builder & Predictor
     }
 
     assert.equal(configFormsInjected, true)
+    assert.equal(localeInjected, true)
+    assert.deepEqual(registeredLocales, ['nextPrompt:zh', 'nextPrompt:en'])
     assert.deepEqual(registered, [
       'conversation.input.overlay',
       'conversation.input.placeholder',
