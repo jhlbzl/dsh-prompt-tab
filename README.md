@@ -32,13 +32,13 @@
 打开 DeepSeek Harness → **插件** → **添加插件**，输入包名：
 
 ```text
-dsh-prompt-tab
+@jamesdasd/dsh-prompt-tab
 ```
 
 ### 方式 2：通过 DSH CLI 安装
 
 ```bash
-dsh plugin --profile desktop add dsh-prompt-tab
+dsh plugin --profile desktop add @jamesdasd/dsh-prompt-tab
 ```
 
 重启 DeepSeek Harness 后，打开 **「插件 → Prompt Tab · 下一句提示」**，即可选择预测专用轻量模型（推荐 Flash 类快速低价模型）与默认风格。

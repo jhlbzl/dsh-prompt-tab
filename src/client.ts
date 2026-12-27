@@ -153,7 +153,7 @@ export function apply(ctx: ClientContextLike, config?: Partial<SyncedNextPromptC
 
   ctx.slots.inject('plugins.bundle.config', () => ctx.slots.register({
     name: 'plugins.bundle.config',
-    key: 'dsh-prompt-tab',
+    key: '@jamesdasd/dsh-prompt-tab',
     locale: LOCALE_NAMESPACE,
     inject: () => ({
       hooks: { nextPromptConfig },
@@ -164,7 +164,7 @@ export function apply(ctx: ClientContextLike, config?: Partial<SyncedNextPromptC
 
   ctx.slots.inject('plugins.row.config', () => ctx.slots.register({
     name: 'plugins.row.config',
-    key: 'dsh-prompt-tab#prompt-tab',
+    key: '@jamesdasd/dsh-prompt-tab#prompt-tab',
     locale: LOCALE_NAMESPACE,
     inject: () => ({
       hooks: { nextPromptConfig },

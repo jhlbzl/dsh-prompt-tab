@@ -33,13 +33,13 @@ A lightweight, context-aware **next-prompt ghost-text** plugin for **DeepSeek Ha
 Open DeepSeek Harness → **Plugins** → **Add Plugin**, and install:
 
 ```text
-dsh-prompt-tab
+@jamesdasd/dsh-prompt-tab
 ```
 
 ### Option 2: DSH CLI
 
 ```bash
-dsh plugin --profile desktop add dsh-prompt-tab
+dsh plugin --profile desktop add @jamesdasd/dsh-prompt-tab
 ```
 
 Restart DeepSeek Harness, then open **Plugins → Prompt Tab** to optionally choose a fast lightweight model override and your preferred default style.
