@@ -64,6 +64,10 @@ dsh plugin --profile desktop add "link:$(pwd)"
 - 预测结果仅驻留内存（64 条 LRU 缓存，卸载即清），**绝不写入会话日志**，也不向任何第三方服务器上传数据。
 - 不读取账号凭据、API Key 或其他插件数据。
 
+## 收录声明
+
+本项目授权 [DSH Plugin](https://dsh-plugin.org/) 收录本仓库，并在该站展示插件信息。
+
 ## License
 
 [MIT](./LICENSE)
