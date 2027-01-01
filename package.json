@@ -1,6 +1,6 @@
 {
   "name": "@jamesdasd/dsh-prompt-tab",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Lightweight context-aware next-prompt ghost text and Tab completion for DeepSeek Harness, with switchable Complete/Concise styles and lightweight model routing.",
   "author": "jhlbzl",
   "license": "MIT",

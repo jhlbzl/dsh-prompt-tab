@@ -2,6 +2,11 @@
 
 All notable changes to `@jamesdasd/dsh-prompt-tab` will be documented in this file.
 
+## [0.1.1] - 2027-01-01
+
+### Fixed
+- Corrected npm package repository metadata to `jhlbzl/dsh-prompt-tab` so plugin catalogs and npm-based detection associate the package with the renamed repository.
+
 ## [0.1.0] - 2026-12-27
 
 ### Added
