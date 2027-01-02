@@ -1,6 +1,6 @@
 # DSH Prompt Tab（下一句提示）
 
-[English](./README_EN.md) | 简体中文
+[![GitHub stars](https://img.shields.io/github/stars/jhlbzl/dsh-prompt-tab?style=social)](https://github.com/jhlbzl/dsh-prompt-tab) · [English](./README_EN.md) | 简体中文
 
 轻量级 **DeepSeek Harness (DSH)** 上下文下一句提示词预测插件：在 Agent 每轮回复结束时，根据最近几轮精简上下文推断你最可能发送的下一句提示词，以灰色幽灵字（Ghost Text）浮现在空输入框内，按 **`Tab`** 一键填入输入框（绝不自动发送，可继续修改或 `Ctrl+Z` 撤回）。
 
@@ -67,6 +67,17 @@ dsh plugin --profile desktop add "link:$(pwd)"
 ## 收录声明
 
 本项目授权 [DSH Plugin](https://dsh-plugin.org/) 收录本仓库，并在该站展示插件信息。
+
+## 支持作者
+
+本插件由个人在课余时间维护，完全免费开源。如果它确实让你的 DSH 体验更顺手，欢迎给仓库点一个免费的 ⭐ **Star**；也欢迎自愿请作者喝杯咖啡支持后续维护：
+
+<details>
+<summary>☕ 展开微信赞赏码（请作者喝杯咖啡）</summary>
+<p align="center">
+  <img src="https://raw.githubusercontent.com/jhlbzl/dsh-prompt-tab/main/assets/sponsor.png" alt="微信赞赏码" width="220" />
+</p>
+</details>
 
 ## License
 

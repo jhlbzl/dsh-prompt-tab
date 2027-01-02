@@ -1,6 +1,6 @@
 # DSH Prompt Tab
 
-English | [简体中文](./README.md)
+[![GitHub stars](https://img.shields.io/github/stars/jhlbzl/dsh-prompt-tab?style=social)](https://github.com/jhlbzl/dsh-prompt-tab) · English | [简体中文](./README.md)
 
 A lightweight, context-aware **next-prompt ghost-text** plugin for **DeepSeek Harness (DSH)**. When an agent turn finishes, it infers your most likely next prompt from the recent compact conversation context, displays it as subtle inline ghost text in the empty composer, and inserts it on **`Tab`** (never auto-sends; single-step `Ctrl+Z` undo).
 
@@ -63,6 +63,17 @@ dsh plugin --profile desktop add "link:$(pwd)"
 
 - Reads only recent visible text turns of the active session inside the local DSH Host and calls models you already configured in DSH.
 - Predictions stay in memory only (64-entry LRU cache cleared on unload), are never persisted to session logs, and are never sent to external servers.
+
+## Support
+
+Maintained in spare time as a free, open-source project. If this plugin saves you time, a free ⭐ **Star** on GitHub is always appreciated—or you can optionally buy me a coffee:
+
+<details>
+<summary>☕ WeChat Appreciation Code (Optional)</summary>
+<p align="center">
+  <img src="https://raw.githubusercontent.com/jhlbzl/dsh-prompt-tab/main/assets/sponsor.png" alt="WeChat Appreciation Code" width="220" />
+</p>
+</details>
 
 ## License
 

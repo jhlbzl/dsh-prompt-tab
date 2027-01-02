@@ -2,6 +2,11 @@
 
 All notable changes to `@jamesdasd/dsh-prompt-tab` will be documented in this file.
 
+## [0.1.2] - 2027-01-02
+
+### Added
+- Subtle GitHub Star and collapsible optional support footer in Settings and READMEs.
+
 ## [0.1.1] - 2027-01-01
 
 ### Fixed

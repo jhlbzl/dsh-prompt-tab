@@ -2,7 +2,7 @@ export const LOCALE_NAMESPACE = 'promptTab'
 
 export const ZH_MESSAGES: Readonly<Record<string, string>> = {
   title: 'Prompt Tab · 下一句提示',
-  version: 'v0.1.0',
+  version: 'v0.1.2',
   subtitlePrefix: '根据当前会话上下文在空输入框中呈现灰色幽灵提示词，按 ',
   subtitleMid: ' 填入（绝不自动发送，可 ',
   subtitleSuffix: ' 撤回）。',
@@ -54,11 +54,16 @@ export const ZH_MESSAGES: Readonly<Record<string, string>> = {
   'ghost.noModel': '未找到可用模型，请在设置中检查模型供应商',
   'ghost.failed': '未能生成预测提示，请稍后重试',
   'ghost.fallback': '发消息或创建任务，/ 调用指令，@ 文件或对话',
+  'support.note': '个人课余维护 · 免费开源',
+  'support.star': '⭐ GitHub 点个 Star',
+  'support.coffee': '☕ 请喝杯咖啡',
+  'support.hide': '收起赞赏码',
+  'support.caption': '如果这个插件帮你省下了时间，欢迎点个免费的 Star 或自愿请作者喝杯咖啡（微信扫一扫）',
 }
 
 export const EN_MESSAGES: Readonly<Record<string, string>> = {
   title: 'Prompt Tab',
-  version: 'v0.1.0',
+  version: 'v0.1.2',
   subtitlePrefix: 'Predicts your next prompt as subtle inline ghost text in the empty composer. Press ',
   subtitleMid: ' to fill (never auto-sends; undo with ',
   subtitleSuffix: ').',
@@ -110,6 +115,11 @@ export const EN_MESSAGES: Readonly<Record<string, string>> = {
   'ghost.noModel': 'No routable model found; check model providers in Settings',
   'ghost.failed': 'Could not generate a suggestion right now',
   'ghost.fallback': 'Send a message or create a task, / for commands, @ for files',
+  'support.note': 'Student-maintained · Free & Open Source',
+  'support.star': '⭐ Star on GitHub',
+  'support.coffee': '☕ Buy me a coffee',
+  'support.hide': 'Hide QR',
+  'support.caption': 'If this plugin saved you time, a free GitHub Star or a coffee is warmly appreciated (WeChat).',
 }
 
 export type TranslateFn = (key: string) => string

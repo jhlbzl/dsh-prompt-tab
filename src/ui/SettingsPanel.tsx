@@ -11,6 +11,10 @@ import {
 import type { PredictionStore } from '../client-store.ts'
 import { createFallbackTranslator, type TranslateFn } from './i18n.ts'
 
+const REPO_URL = 'https://github.com/jhlbzl/dsh-prompt-tab'
+const SPONSOR_QR_PRIMARY = 'https://cdn.jsdelivr.net/gh/jhlbzl/dsh-prompt-tab@main/assets/sponsor.png'
+const SPONSOR_QR_FALLBACK = 'https://raw.githubusercontent.com/jhlbzl/dsh-prompt-tab/main/assets/sponsor.png'
+
 export interface ConfigFormSnapshotLike {
   readonly status: 'loading' | 'ready' | 'unavailable'
   readonly value: Record<string, unknown> | undefined
@@ -110,6 +114,7 @@ export function SettingsPanel(props: SettingsPanelProps) {
   const [modelsHintKey, setModelsHintKey] = useState<string>('')
   const [modelsHttpCode, setModelsHttpCode] = useState<number | null>(null)
   const [statusKey, setStatusKey] = useState<string>('')
+  const [showQr, setShowQr] = useState(false)
   const saveTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
   const pendingPatchRef = useRef<Partial<NextPromptConfig>>({})
 
@@ -411,6 +416,35 @@ export function SettingsPanel(props: SettingsPanelProps) {
           </button>
         </div>
       </div>
+
+      <div className="dsh-pt-support-footer">
+        <span>{t('support.note')}</span>
+        <span className="dsh-pt-support-links">
+          <a className="dsh-pt-support-link" href={REPO_URL} target="_blank" rel="noreferrer">
+            {t('support.star')}
+          </a>
+          <button
+            type="button"
+            className="dsh-pt-support-link"
+            aria-expanded={showQr}
+            onClick={() => setShowQr(v => !v)}
+          >
+            {t(showQr ? 'support.hide' : 'support.coffee')}
+          </button>
+        </span>
+      </div>
+
+      {showQr && (
+        <div className="dsh-pt-sponsor-box">
+          <img
+            className="dsh-pt-sponsor-img"
+            src={SPONSOR_QR_PRIMARY}
+            alt={t('support.coffee')}
+            onError={e => { if (e.currentTarget.src !== SPONSOR_QR_FALLBACK) e.currentTarget.src = SPONSOR_QR_FALLBACK }}
+          />
+          <p className="dsh-pt-sponsor-cap">{t('support.caption')}</p>
+        </div>
+      )}
     </div>
   )
 }
